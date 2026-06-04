@@ -1,0 +1,91 @@
+<table>
+  <thead>
+  <tr>
+    <th width="5" style="border: 1px solid #000000;">会社</th>
+    <th width="20" style="border: 1px solid #000000;">部門</th>
+    <th width="30" style="border: 1px solid #000000;">取引先</th>
+    <th width="12" style="border: 1px solid #000000;">PJ</th>
+    <th width="6" style="border: 1px solid #000000;">枝番</th>
+    <th width="10" style="border: 1px solid #000000;">検収予定</th>
+    <th width="10" style="border: 1px solid #000000;">見積金額</th>
+    <th width="10" style="border: 1px solid #000000;">売上年月</th>
+    <th width="25" style="border: 1px solid #000000;">仕入先</th>
+    <th width="10" style="border: 1px solid #000000;">仕入金額</th>
+    <th width="15" style="border: 1px solid #000000;">個人</th>
+    <th width="10" style="border: 1px solid #000000;">人件費</th>
+    <th width="10" style="border: 1px solid #000000;">タスク</th>
+  </tr>
+  </thead>
+  <tbody>
+  @foreach($projectDetails as $projectDetail)
+    @php
+      $groupCompany = $projectDetail->project->group_company_id;
+      $dept = $projectDetail->representative->dept->name;
+      $company = $projectDetail->project->company->name;
+      $projectId = $projectDetail->project_id;
+      $detailNumber = $projectDetail->detail_number;
+      $acceptanceDate = isset($projectDetail->acceptance_date) ? (new Carbon\Carbon($projectDetail->acceptance_date))->format('y/m') : '';
+      $quotedPrice = $projectDetail->confirmedQuotation->quoted_price;
+      $billingDate = isset($projectDetail->billing_date) ? (new Carbon\Carbon($projectDetail->billing_date))->format('y/m') : '';
+    @endphp
+    <tr>
+      <td style="border: 1px solid #000000;">{{$groupCompany}}</td>
+      <td style="border: 1px solid #000000;">{{$dept}}</td>
+      <td style="border: 1px solid #000000;">{{$company}}</td>
+      <td style="border: 1px solid #000000;">{{$projectId}}</td>
+      <td style="border: 1px solid #000000;">{{$detailNumber}}</td>
+      <td style="border: 1px solid #000000;">{{$acceptanceDate}}</td>
+      <td style="border: 1px solid #000000;" data-format="#,#0">{{$quotedPrice}}</td>
+      <td style="border: 1px solid #000000;">{{$billingDate}}</td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;" data-format="#,#0">{{$projectDetail->getSupplierCost()}}</td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;" data-format="#,#0">{{$projectDetail->getTaskCost()}}</td>
+      <td style="border: 1px solid #000000;"></td>
+    </tr>
+    @foreach($projectDetail->projectSuppliers as $projectSupplier)
+      @php
+        $supplier = $projectSupplier->company->name;
+      @endphp
+    <tr>
+      <td style="border: 1px solid #000000;">{{$groupCompany}}</td>
+      <td style="border: 1px solid #000000;">{{$dept}}</td>
+      <td style="border: 1px solid #000000;">{{$company}}</td>
+      <td style="border: 1px solid #000000;">{{$projectId}}</td>
+      <td style="border: 1px solid #000000;">{{$detailNumber}}</td>
+      <td style="border: 1px solid #000000;">{{$acceptanceDate}}</td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;">{{$billingDate}}</td>
+      <td style="border: 1px solid #000000;">{{$supplier}}</td>
+      <td style="border: 1px solid #000000;" data-format="#,#0">{{$projectSupplier->order_price}}</td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;"></td>
+    </tr>
+    @endforeach
+    @foreach($projectDetail->projectTasks as $projectTask)
+      @php
+        $user = $projectTask->user->name;
+        $workingTime = $projectTask->getTotalWorkingTime();
+        $workingHour = round( $workingTime/60, 1);
+        $taskCost = round($projectTask->cost * $workingTime / 480);
+      @endphp
+    <tr>
+      <td style="border: 1px solid #000000;">{{$groupCompany}}</td>
+      <td style="border: 1px solid #000000;">{{$dept}}</td>
+      <td style="border: 1px solid #000000;">{{$company}}</td>
+      <td style="border: 1px solid #000000;">{{$projectId}}</td>
+      <td style="border: 1px solid #000000;">{{$detailNumber}}</td>
+      <td style="border: 1px solid #000000;">{{$acceptanceDate}}</td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;">{{$billingDate}}</td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;"></td>
+      <td style="border: 1px solid #000000;">{{$user}}</td>
+      <td style="border: 1px solid #000000;" data-format="#,#0">{{$taskCost}}</td>
+      <td style="border: 1px solid #000000;" data-format="0.0">{{$workingHour}}</td>
+    </tr>
+    @endforeach
+  @endforeach
+  </tbody>
+</table>

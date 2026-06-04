@@ -1,0 +1,71 @@
+<html>
+    <head>
+        <title>旅費・仮払申請</title>
+    </head>
+    <body>
+社内申請管理システムからの自動送信メールです。<br>
+以下の内容が【登録】されました。<br>
+<br>
+<table>
+  <tr>
+    <td>申請</td>
+    <td>旅費・仮払申請</td>
+  </tr>
+  <tr>
+    <td>管理ＣＤ</td>
+    <td>{{$webreq->code}}</td>
+  </tr>
+  <tr>
+    <td>所属</td>
+    <td>{{$webreq->user->dept->name}}</td>
+  </tr>
+  <tr>
+    <td>申請者名</td>
+    <td>{{$webreq->user->name}}</td>
+  </tr>
+  <tr>
+    <td>申請日</td>
+    <td>{{$webreq->request_date}}</td>
+  </tr>
+  <tr>
+    <td>出張先</td>
+    <td>{{config('pref')[$webreq->prefecture]}} {{$webreq->destination}}</td>
+  </tr>
+  <tr>
+    <td>項番</td>
+    <td>{{$webreq->projectDetail->full_id}}</td>
+  </tr>
+  <tr>
+    <td>出張期間</td>
+    <td>{{$webreq->start_date}} ～ {{$webreq->end_date}}</td>
+  </tr>
+  <tr>
+    <td>出張目的</td>
+    <td>{{$webreq->purpose}}</td>
+  </tr>
+  <tr>
+    <td>精算予定日時</td>
+    <td>{{$webreq->settlement_datetime}}</td>
+  </tr>
+  <tr>
+    <td>仮払要否</td>
+    <td>@if($webreq->is_temp_payment)要 @else 不要 @endif</td>
+  </tr>
+  <tr>
+    <td>仮払受取予定日時</td>
+    <td>@if($webreq->is_temp_payment){{$webreq->receipt_datetime}} @else - @endif</td>
+  </tr>
+  <tr>
+    <td>仮払金額</td>
+    <td>@if($webreq->is_temp_payment){{$webreq->temp_payment_price}}円 @else - @endif</td>
+  </tr>
+  <tr>
+    <td>備考</td>
+    <td>{{$webreq->note}}</td>
+  </tr>
+</table>
+<br>
+以上、内容をご確認下さい。<br>
+<br>
+    </body>
+</html>

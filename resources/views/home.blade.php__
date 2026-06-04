@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<title>ホーム |  社内システム</title>
+		<link href="{{asset('css/style.min.css')}}" rel="stylesheet">
+		<link href="{{asset('css/style_sp.min.css')}}" rel="stylesheet">
+	</head>
+	<body class="gtwClose">
+
+		@include('common.header')
+
+		<!-- wrap start-->
+		<div class="wrap">
+
+			@include('common.sidebar')
+
+			<!--mainContents start-->
+			<div class="mainContents home">
+
+				@include('common.gtw')
+
+				<!--twoColumn start-->
+				<div class="twoColumn">
+
+					<!--left start-->
+					<div class="leftContent scrollContents">
+
+						<!--indexNewsAndSchedule start-->
+						<div class="indexNewsAndSchedule">
+
+							<!--indexNews start-->
+							<div class="indexNews">
+
+								@foreach($notices as $notice)
+								@php
+									$noticeUser = $notice->user;
+									$dept = $noticeUser->dept;
+								@endphp
+								<div class="contents">
+									<a href="javascript:void(0);" class="modal-trigger" data-target="modal" data-end_date="{{$notice->ended_date}}" data-contributor="{{$noticeUser->name}}" data-text="{{$notice->text}}">
+										<div class="date">{{$notice->started_date}}</div>
+										<div class="cat" style="background-color: {{$dept->color}};">{{$dept->name}}</div>
+										<div class="title">{{$notice->title}}</div>
+									</a>
+								</div>
+								@endforeach
+
+							</div>
+							<!--indexNews end-->
+
+							<!--indexSchedule start-->
+							<div class="indexSchedule pc">
+
+								<div class="title">WEB申請<span>本日の申請状況</span><span>(事由は本人と上長のみ表示)</span></div>
+									<ul>
+									@if(count($webreqs['holiday']) == 0 && count($webreqs['tardy']) == 0 && count($webreqs['travel']) == 0)
+										<li>
+											<span>本日の申請はありません </span>
+										</li>
+									@else
+										@foreach($webreqs as $key => $webreqsByKind)
+										@php if($key=="holiday") $color='#F5667E'; elseif($key=="tardy") $color='#4364B1'; else  $color='#6BC240'; @endphp
+										@foreach($webreqsByKind as $webreq)
+										<li>
+											<div class="schedule" style="background-color: {{$color}};">{{$webreq['type']}}</div>
+											<div class="name">{{$webreq['name']}}</div>
+											<div class="reason">{{$webreq['note']}}</div>
+										</li>
+										@endforeach
+										@endforeach
+									@endif
+								</ul>
+
+							</div>
+							<!--indexSchedule end-->
+
+
+						</div>
+						<!--indexNewsAndSchedule end-->
+
+						<!--indexPrd start-->
+						<div class="indexPrd">
+
+							@php
+								$date = new DateTime();
+								$yesterday = date('Y-m-d', strtotime('-1 day'));
+								$thisMonthFirstDay = $date->setDate(date('Y'), date('m'), 1)->format('Y-m-d');
+								$thisMonthLastDay = $date->setDate(date('Y'), date('m'), 1)->format('Y-m-t');
+								$lastMonthFirstDay = (new DateTime('first day of midnight previous month'))->format('Y-m-d');
+								$lastMonthLastDay = (new DateTime('last day of midnight previous month'))->format('Y-m-d');
+								$projectIncomplete = $projects['incomplete']!=0;
+								$billIncomplete = $bills['incomplete']!=0;
+							@endphp
+
+							<!--indexPrdLeft start-->
+							<div class="indexPrdLeft">
+								<div class="title">プロジェクト</div>
+								<ul>
+									<li>
+										<a href="{{url('/proj/projects?progress[]=9&me='.$user->id.'&acceptance_date1='.$lastMonthFirstDay.'&acceptance_date2='.$lastMonthLastDay)}}">
+											<img src="{{asset('img/icon_prd_fill_blue.svg')}}" alt="">先月 完了
+											<span><strong>{{$projects['lastMonthCompleted']}}</strong>件（請求済<strong>{{$completeBills['lastMonthCompleted']}}</strong>件）</span>
+										</a>
+									</li>
+									<li>
+										<a href="{{url('/proj/projects?progress[]=9&me='.$user->id.'&acceptance_date1='.$thisMonthFirstDay.'&acceptance_date2='.$thisMonthLastDay)}}">
+											<img src="{{asset('img/icon_prd_fill_blue.svg')}}" alt="">今月 完了
+											<span><strong>{{$projects['thisMonthCompleted']}}</strong>件（請求済<strong>{{$completeBills['thisMonthCompleted']}}</strong>件）</span>
+										</a>
+									</li>
+									<li>
+										<a href="{{url('/proj/projects?progress[]=1&progress[]=2&progress[]=8&me='.$user->id.'&acceptance_date1='.$thisMonthFirstDay.'&acceptance_date2='.$thisMonthLastDay)}}">
+											<img src="{{asset('img/icon_prd_fill_blue.svg')}}" alt="">今月 完了予定
+											<span><strong>{{$projects['thisMonthToBecompleted']}}</strong>件</span>
+										</a>
+									</li>
+									<li class=@if($projectIncomplete)"attention"@else"attentionGray"@endif>
+										<a href="{{url('/proj/projects?progress[]=1&progress[]=2&progress[]=8&me='.$user->id.'&acceptance_date2='.$yesterday)}}">
+											<img src="@if($projectIncomplete){{asset('img/icon_attention.svg')}}@else{{asset('img/icon_attention_gray.svg')}}@endif" alt=""><i>未完了</i>
+											<span><strong>{{$projects['incomplete']}}</strong>件</span>
+										</a>
+										<span>@if($projectIncomplete)検収予定日を過ぎています@else未完了プロジェクトはありません@endif</span>
+									</li>
+								</ul>
+							</div>
+							<!--indexPrdLeft end-->
+
+							<!--indexPrdRight start-->
+							<div class="indexPrdRight">
+								<div class="title">請求</div>
+								<ul>
+									<li>
+										<a href="{{url('/proj/bills?me='.$user->id.'&billing_date1='.$lastMonthFirstDay.'&billing_date2='.$lastMonthLastDay.'&bill_status[]=2&bill_status[]=3')}}">
+											<img src="{{asset('img/icon_prd_fill_blue.svg')}}" alt="">先月 請求済
+											<span><strong>{{$bills['lastMonthCompleted']}}</strong>件</span>
+										</a>
+									</li>
+									<li>
+										<a href="{{url('/proj/bills?me='.$user->id.'&billing_date1='.$thisMonthFirstDay.'&billing_date2='.$thisMonthLastDay.'&bill_status[]=2&bill_status[]=3')}}">
+											<img src="{{asset('img/icon_prd_fill_blue.svg')}}" alt="">今月 請求済
+											<span><strong>{{$bills['thisMonthCompleted']}}</strong>件</span>
+										</a>
+									</li>
+									<li class=@if($billIncomplete)"attention"@else"attentionGray"@endif>
+										<a href="{{url('/proj/projects?progress[]=9&me='.$user->id.'&acceptance_date2='.$thisMonthLastDay.'&bill_status[]=1')}}">
+											<img src="@if($billIncomplete){{asset('img/icon_attention.svg')}}@else{{asset('img/icon_attention_gray.svg')}}@endif" alt="">未請求
+											<span><strong>{{$bills['incomplete']}}</strong>件</span>
+										</a>
+										<span>@if($billIncomplete)未請求のプロジェクトがあります@else未請求はありません@endif</span>
+									</li>
+								</ul>
+							</div>
+							<!--indexPrdRight end-->
+
+						</div>
+						<!--indexPrd end-->
+
+						<!--indexCost start-->
+						<div class="indexCost">
+							<div class="title">コスト</div>
+							<div class="indexCostBox">
+									<div class="standardLine"></div>
+									<div class="graph">
+										@foreach($results as $result)
+										<div class="item">
+											<span class="param" style="height:{{$result['costRate']}}%;"></span>
+										</div>
+										@endforeach
+									</div>
+									<div class="monthParam">
+										@foreach($results as $result)
+										<div class="item">{{$result['month']}}月</div>
+										@endforeach
+									</div>
+							</div>
+						</div>
+						<!--indexCost end-->
+
+					</div>
+					<!--left end-->
+
+					<!--right start-->
+					<div class="rightContent scrollContents">
+
+						<!--indexTaskList start-->
+						<div class="indexTaskList">
+							<ul>
+
+								@foreach($tasks['todo'] as $task)
+								@php
+									$projectDetail = $task->projectDetail;
+									$isLate = $task->isLate();
+								@endphp
+								<li>
+									<div class="top">
+										<span>{{$projectDetail->full_id}}</span>
+										<span>責任者：{{$projectDetail->representative->name}}</span>
+									</div>
+									<div class="title"><a href="{{url('proj/projects/'.$projectDetail->project_id.'/'.$projectDetail->detail_number.'/edit')}}">{{$projectDetail->subject}}/{{$projectDetail->project->company->abbreviation}}</a></div>
+									<div class="work">{{$task->task_number}}.{{$task->task->name}}</div>
+									<div class="periodAndProgress">
+										<span class="period{{$isLate ? ' attention' : ''}}">{{$task->started_date}}～{{$task->ended_date}}@if($isLate)<img src="{{asset('img/icon_attention.svg')}}" alt="">@endif</span>
+
+										@if($task->task->progress)
+										<span class="progress">
+
+											<span class="percentage">0%</span>
+											<div class="determinate" style="width: 0%"></div>
+										</span>
+										@endif
+
+									</div>
+									<div class="name">{{$task->user->name}}</div>
+								</li>
+								@endforeach
+
+								@foreach($tasks['doing'] as $task)
+								@php
+									$projectDetail = $task->projectDetail;
+									$isLate = $task->isLate();
+								@endphp
+								<li>
+									<div class="top">
+										<span>{{$projectDetail->full_id}}</span>
+										<span>責任者：{{$projectDetail->representative->name}}</span>
+									</div>
+									<div class="title"><a href="{{url('proj/projects/'.$projectDetail->project_id.'/'.$projectDetail->detail_number.'/edit')}}">{{$projectDetail->subject}}/{{$projectDetail->project->company->abbreviation}}</a></div>
+									<div class="work">{{$task->task_number}}.{{$task->task->name}}</div>
+									<div class="periodAndProgress">
+										<span class="period{{$isLate ? ' attention' : ''}}">{{$task->started_date}}～{{$task->ended_date}}@if($isLate)<img src="{{asset('img/icon_attention.svg')}}" alt="">@endif</span>
+
+										@if($task->task->progress)
+										<span class="progress">
+											@php
+												$latestProjectWorkingTime = $task->getLatestProjectWorkingTime();
+											@endphp
+											<span class="percentage">{{$latestProjectWorkingTime->progress_rate}}%</span>
+											<div class="determinate" style="width: {{$latestProjectWorkingTime->progress_rate}}%"></div>
+										</span>
+										@endif
+
+									</div>
+									<div class="name">{{$task->user->name}}</div>
+								</li>
+								@endforeach
+
+							</ul>
+						</div>
+						<!--indexTaskList end-->
+
+					</div>
+					<!--right end-->
+
+				</div>
+				<!--twoColumn end-->
+
+
+			</div>
+			<!--mainContents end-->
+
+		</div>
+		<!--wrap end-->
+
+		<!--modal(メッセージ) start-->
+		<div id="modal" class="modal">
+			<div class="modal-content">
+					<div class="title" id="modal-message"></div>
+					<div class="modalMessage">
+						<dl>
+							<div>
+								<dt>投稿者</dt>
+								<dd id="modal-contributor"></dd>
+							</div>
+							<div>
+								<dt>件名</dt>
+								<dd id="modal-title"></dd>
+							</div>
+							<div>
+								<dt>本文</dt>
+								<dd id="modal-text"></dd>
+							</div>
+							<div>
+								<dt>掲載期間</dt>
+								<dd id="modal-date"></dd>
+							</div>
+						</dl>
+					</div>
+
+					<!--btnArea start-->
+					<div class="btnArea">
+						<a href="javascript:void(0);" class="modal-close waves-effect waves-light button">閉じる</a>
+					</div>
+					<!--btnArea end-->
+
+			</div>
+
+		</div>
+		<!--modal(メッセージ) end-->
+
+		<!--scripts start-->
+		<script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
+		<script src="{{asset('js/bundle.js')}}"></script>
+		<script>
+			$('.modal-trigger').on('click', function(){
+				$('#modal-contributor').text($(this).find('.cat').text()+'　'+$(this).data('contributor'));
+				$('#modal-title').text($(this).find('.title').text());
+				let expUrl = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+				let exMail = /((?:\w+\.?)*\w+@(?:\w+[\.-])+\w+)/gi;
+				let text = $(this).data('text').replace(/\r?\n/g, '<br>');
+				text = text.replace(expUrl,"<a href='$1'>$1</a>");
+				text = text.replace(exMail, '<a href="mailto:$1">$1</a>');
+				$('#modal-text').html(text);
+				$('#modal-date').text($(this).find('.date').text()+'～'+$(this).data('end_date'));
+			});
+		</script>
+		<!--scripts end-->
+
+	</body>
+</html>

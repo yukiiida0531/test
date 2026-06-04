@@ -1,0 +1,493 @@
+<?php
+
+namespace App\Http\Controllers\Project;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Project\ProjectSearchRequest;
+use App\Http\Requests\Project\ProjectStoreRequest;
+use App\Exports\ProjectExport;
+use App\Exports\ProjectDetailExport;
+use CompanyService;
+use ProjectService;
+use ProjectTaskService;
+use UserService;
+use TaxService;
+
+class ProjectController extends Controller
+{
+  /**
+   * コンストラクタ
+   *
+   */
+  public function __construct()
+  {
+      $this->middleware('auth');
+  }
+
+  /**
+   * 一覧表示
+   *
+   * @param ProjectSearchRequest $request
+   */
+  public function list(ProjectSearchRequest $request) {
+    Log::debug('project.project.list:', $request->all());
+
+    $request->flash();
+
+    $user = Auth::user();
+    // 検索パラメータがあれば検索結果、なければ初回なので空配列を返す
+    $details = empty($request->query()) ?
+      [] : ProjectService::searchProjectDetails($request->all(), config('common.pageSize'));
+
+    // 選択項目データ
+    $users = UserService::getUserEmployeeCodeAndNames();
+    $groupCompanies = ProjectService::getGroupCompanies();
+    $salesDomains = ProjectService::getSalesDomains();
+
+    $extraSearch = isset($request->extra_search) && $request->extra_search != '0';
+
+    // 検索条件をセッション登録
+    $search = [
+      'type' => 'projects',
+      'sub_type' => 'projects',
+      'query' => http_build_query($request->query())
+    ];
+    $request->session()->put('search', $search);
+
+    $data = [
+      'user' => $user,
+      'projectDetails' => $details,
+      'users' => $users,
+      'groupCompanies' => $groupCompanies,
+      'salesDomains' => $salesDomains,
+      'extraSearch' => $extraSearch,
+    ];
+
+    return view('proj.projects.list', $data);
+  }
+
+  /**
+   * プロジェクト追加
+   *
+   * @param Request $request
+   */
+  public function create(Request $request) {
+    Log::debug('project.project.create');
+
+    if ($request->headers->get('referer') != $request->url()) {
+      $request->flash();
+    }
+
+    $user = Auth::user();
+    $default = ProjectService::getEmptyProjectDetail();
+    $users = UserService::getUserEmployeeCodeAndNames();
+    $salesDomains = ProjectService::getSalesDomains();
+    $groupCompanies = ProjectService::getGroupCompanies();
+    $tasks = ProjectService::getTasks();
+
+    // セッションクリア
+    $request->session()->forget('search');
+
+    $data = [
+      'user' => $user,
+      'users' => $users,
+      'groupCompanies' => $groupCompanies,
+      'salesDomains' => $salesDomains,
+      'tasks' => $tasks,
+      'default' => $default
+    ];
+
+    return view('proj.projects.create', $data);
+  }
+
+  /**
+   * プロジェクト複製
+   *
+   * @param string $id
+   * @param string $number
+   */
+  public function duplicate(Request $request, $id, $number) {
+    Log::debug('project.project.duplicate:', ['id' => $id, 'number' => $number]);
+
+    $user = Auth::user();
+    $default = ProjectService::getProjectDetail($id, $number);
+    $users = UserService::getUserEmployeeCodeAndNames();
+    $salesDomains = ProjectService::getSalesDomains();
+    $groupCompanies = ProjectService::getGroupCompanies();
+    $tasks = ProjectService::getTasks();
+
+    // セッションクリア
+    $request->session()->forget('search');
+
+    $data = [
+      'user' => $user,
+      'users' => $users,
+      'groupCompanies' => $groupCompanies,
+      'salesDomains' => $salesDomains,
+      'tasks' => $tasks,
+      'default' => $default
+    ];
+
+    return view('proj.projects.create', $data);
+  }
+
+  /**
+   * 登録
+   *
+   * @param ProjectStoreRequest $request
+   */
+  public function store(ProjectStoreRequest $request) {
+    Log::debug('project.project.store:', $request->all());
+
+    $user = Auth::user();
+    $salesDomains = ProjectService::getSalesDomains();
+
+    DB::beginTransaction();
+    try {
+      $result = ProjectService::addProjectCheck($request->all());
+      if (strcmp($result, "OK")!=0) {
+        $error = $this->getError($result);
+        return redirect()
+          ->back()
+          ->withErrors($error)
+          ->withInput();
+      }
+
+      $projectDetail = ProjectService::addProject($request->all());
+      ProjectService::sendProjectCreatedMail($projectDetail, $user, $salesDomains);
+      DB::commit();
+
+    } catch (\Exception $e) {
+      Log::error('project.project.store: transaction error', [$e->__toString()]);
+
+      DB::rollback();
+      return redirect()
+        ->back()
+        ->withErrors(__('messages.system_error'))
+        ->withInput();
+    }
+
+    $request->session()->regenerateToken();
+
+    // セッションクリア
+    $request->session()->forget('search');
+
+    $data = [
+      'user' => $user,
+      'projectDetail' => $projectDetail,
+    ];
+
+    return view('proj.projects.store', $data);
+  }
+
+  /**
+   * 編集
+   *
+   * @param Request $request
+   * @param string $id
+   * @param string $number
+   */
+  public function edit(Request $request, $id, $number) {
+    Log::debug('project.project.edit:', ['id' => $id, 'number' => $number]);
+
+    if ($request->headers->get('referer') != $request->url()) {
+      $request->flash();
+    }
+
+    $user = Auth::user();
+
+    $default = ProjectService::getProjectDetail($id, $number);
+    if (!isset($default)) {
+      $data = ['error' => "指定されたプロジェクトは存在しません。"];
+      return view('errors.error', $data);
+    }
+
+    $users = UserService::getUserEmployeeCodeAndNames();
+    $salesDomains = ProjectService::getSalesDomains();
+    $groupCompanies = ProjectService::getGroupCompanies();
+    $projectTasks = ProjectTaskService::getTasks($default->id);
+    $tasks = ProjectService::getTasks();
+    $taxes = TaxService::getTaxes();
+
+    // セッション取得
+    $search = $request->session()->get('search');
+
+    $data = [
+      'user' => $user,
+      'default' => $default,
+      'users' => $users,
+      'groupCompanies' => $groupCompanies,
+      'salesDomains' => $salesDomains,
+      'projectTasks' => $projectTasks,
+      'tasks' => $tasks,
+      'taxes' => $taxes,
+      'search' => $search,
+    ];
+
+    return view('proj.projects.edit', $data);
+  }
+
+  /**
+   * 更新
+   *
+   * @param ProjectStoreRequest $request
+   * @param string $id
+   * @param string $number
+   */
+  public function update(ProjectStoreRequest $request, $id, $number) {
+    Log::debug('project.project.update:', ['id' => $id, 'number' => $number, 'param' => $request->all()]);
+
+    $user = Auth::user();
+    $projectDetailBefore = ProjectService::getProjectDetail($id, $number);
+    $projectBefore = $projectDetailBefore->project;
+    $salesDomains = ProjectService::getSalesDomains();
+
+    DB::beginTransaction();
+    try {
+      $result = ProjectService::updateProjectCheck($id, $number, $request->all());
+      if (strcmp($result, "OK")!=0) {
+        $error = $this->getError($result);
+        return redirect()
+          ->back()
+          ->withErrors($error)
+          ->withInput();
+      }
+
+      $projectDetail = ProjectService::updateProject($id, $number, $request->all());
+      ProjectService::sendProjectUpdatedMail($projectDetail, $projectDetailBefore, $projectBefore, $user, $salesDomains);
+      DB::commit();
+
+    } catch (\Exception $e) {
+      Log::error('project.project.update: transaction error', [$e->__toString()]);
+
+      DB::rollback();
+      return redirect()
+        ->back()
+        ->withErrors(__('messages.system_error'))
+        ->withInput();
+    }
+
+    $request->session()->regenerateToken();
+
+    // セッション取得
+    $search = $request->session()->get('search');
+
+    $data = [
+      'user' => $user,
+      'projectDetail' => $projectDetail,
+      'search' => $search,
+    ];
+
+    return view('proj.projects.update', $data);
+  }
+
+  /**
+   * プロジェクト削除
+   *
+   * @param Request $request
+   * @param string $id
+   * @param string $number
+   */
+  public function delete(Request $request, $id, $number) {
+    Log::debug('project.project.delete:', ['id' => $id, 'number' => $number]);
+
+    $user = Auth::user();
+    $salesDomains = ProjectService::getSalesDomains();
+
+    DB::beginTransaction();
+    try {
+      $result = ProjectService::deleteProjectDetailCheck($id, $number);
+      if (strcmp($result, "OK")!=0) {
+        $error = $this->getError($result);
+        return redirect()
+          ->back()
+          ->withErrors($error)
+          ->withInput();
+      }
+
+      $projectDetail = ProjectService::deleteProjectDetail($id, $number);
+      ProjectService::sendProjectDeletedMail($projectDetail, $user, $salesDomains);
+
+      DB::commit();
+
+    } catch (\Exception $e) {
+      Log::error('project.project.delete: transaction error', [$e->__toString()]);
+
+      DB::rollback();
+      $error = $this->getError();
+      return redirect()
+        ->back()
+        ->withErrors(__('messages.system_error'))
+        ->withInput();
+    }
+
+    $request->session()->regenerateToken();
+
+    // セッション取得
+    $search = $request->session()->get('search');
+
+    $data = [
+      'user' => $user,
+      'projectDetail' => $projectDetail,
+      'search' => $search,
+    ];
+
+    return view('proj.projects.delete', $data);
+  }
+
+  /**
+   * Excel出力
+   *
+   * @param ProjectSearchRequest $request
+   */
+  public function export(ProjectSearchRequest $request) {
+    Log::debug('project.project.export', $request->all());
+
+    // 検索パラメータがあれば検索結果、なければ初回なので空配列を返す
+    $projectDetails = ProjectService::searchProjectDetails($request->all());
+
+    $view = view('proj.projects.excel', ['projectDetails' => $projectDetails]);
+    return Excel::download(new ProjectExport($view), 'プロジェクト一覧表.xlsx');
+  }
+
+  /**
+   * [export description]
+   * @param  [type] $id     [description]
+   * @param  [type] $number [description]
+   * @return [type]         [description]
+   */
+  public function exportSlip($id, $number) {
+    Log::debug('project.project.exportSlip', ['id' => $id, 'number' => $number]);
+
+    $projectDetail = ProjectService::getProjectDetail($id, $number);
+
+    $view = view('proj.projects.slip', ['projectDetail' => $projectDetail]);
+    return Excel::download(new ProjectDetailExport($view), '商談・受注伝票.xlsx');
+  }
+
+  /**
+   * エラーメッセージを取得する。
+   *
+   * @param string $errorNumber
+   * @return string
+   */
+  private function getError($errorNumber=null) {
+    switch($errorNumber) {
+      case "P_AP1":
+        $key = "contract_period2";
+        $message = "契約期間に含まれる月数は、請求間隔の倍数である必要があります。";
+        break;
+      case "P_AP2":
+        $key = "progress";
+        $message = "請求種別が定期請求の時、進捗 は 商談または見積 にする必要があります。";
+        break;
+
+      case "P_AP_P81":
+        $key = "budget";
+        $message = "予算 は 進捗が受注の時、必須です。";
+        break;
+      case "P_AP_P91":
+        $key = "budget";
+        $message = "予算 は 進捗が完了の時、必須です。";
+        break;
+
+      case "P_UP_P81":
+        $key = "order_date";
+        $message = "受注確定日 は 進捗が受注の時、必須です。";
+        break;
+      case "P_UP_P83":
+        $key = "progress";
+        $message = "受注にするには、予算の入力 か 見積確定 が必要です。";
+        break;
+      case "P_UP_P84":
+        $key = "progress";
+        $message = "受注にするには、予算の入力 か 見積確定(枝番01) が必要です。";
+        break;
+      case "P_UP_P91":
+        $key = "order_date";
+        $message = "受注確定日 は 進捗が完了の時、必須です。";
+        break;
+      case "P_UP_P93":
+        $key = "billing_date";
+        $message = "請求日 は 進捗が完了の時、必須です。";
+        break;
+      case "P_UP_P94":
+        $key = "progress";
+        $message = "完了にするには、予算の入力 か 見積確定 が必要です。";
+        break;
+      case "P_UP_P95":
+        $key = "progress";
+        $message = "完了にするには、予算の入力 か 見積確定(枝番01) が必要です。";
+        break;
+      case "P_UP_B21":
+        $key = "bill_status";
+        $message = "請求状態が請求済の時、請求書を作成している必要があります。";
+        break;
+      case "P_UP_B22":
+        $key = "bill_sent_date";
+        $message = "請求書発送日 は 請求状態が請求済の時、必須です。";
+        break;
+      case "P_UP_B23":
+        $key = "planned_deposit_date";
+        $message = "入金予定日 は 請求状態が請求済の時、必須です。";
+        break;
+      case "P_UP_B31":
+        $key = "bill_status";
+        $message = "請求状態が入金済の時、請求書を作成している必要があります。";
+        break;
+      case "P_UP_B32":
+        $key = "bill_sent_date";
+        $message = "請求書発送日 は 請求状態が入金済の時、必須です。";
+        break;
+      case "P_UP_B33":
+        $key = "planned_deposit_date";
+        $message = "入金予定日 は 請求状態が入金済の時、必須です。";
+        break;
+      case "P_UP_B34":
+        $key = "deposit_date";
+        $message = "入金日 は 請求状態が入金済の時、必須です。";
+        break;
+      case "P_UP_B35":
+        $key = "deposit_price";
+        $message = "入金額 は 請求状態が入金済の時、必須です。";
+        break;
+
+      case "P_UP_BN1":
+        $key = "billing_date";
+        $message = "請求日 は 本システムとは別で請求書を発行 がonの時、必須です。";
+        break;
+      case "P_UP_BN2":
+        $key = "billing_price";
+        $message = "請求金額 は 本システムとは別で請求書を発行 がonの時、必須です。";
+        break;
+      case "P_UP_BN3":
+        $key = "tax";
+        $message = "消費税 は 本システムとは別で請求書を発行 がonの時、必須です。";
+        break;
+      case "P_UP_BN4":
+        $key = "billing_total";
+        $message = "請求合計 は 本システムとは別で請求書を発行 がonの時、必須です。";
+        break;
+
+      case "P_DPD_1":
+        $key = "All";
+        $message = "このプロジェクトの合計請求書が登録されているため、削除できません。";
+        break;
+      case "P_DPD_2":
+        $key = "All";
+        $message = "担当者がすでに作業を開始しているため、プロジェクトを削除できません。";
+        break;
+
+      default:
+        $key = "All";
+        $message = "予期せぬエラーが発生しました。";
+    }
+
+    return [$key => $message];
+  }
+}

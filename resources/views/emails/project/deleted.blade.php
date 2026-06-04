@@ -1,0 +1,88 @@
+<html>
+    <head>
+        <title>プロジェクトが削除されました</title>
+    </head>
+    <body>
+※社内申請システムから自動送信されたメールです。<br>
+<br>
+以下の内容のとおり、プロジェクト情報を削除致しました。<br>
+<br>
+<table>
+  <tr>
+    <td style="width:110px">売上会社</td>
+    <td>{{$projectDetail->project->groupCompany->name}}</td>
+  </tr>
+  <tr>
+    <td>セグメント</td>
+    <td>@isset($projectDetail->project->segment->segment_name){{$projectDetail->project->segment->segment_name}}@endisset</td>
+  </tr>
+  <tr>
+    <td>売上区分</td>
+    <td>{{$domains[$projectDetail->project->sales_domain_id]['domain_name']}}</td>
+  </tr>
+  <tr>
+    <td style="white-space:nowrap">売上サブ区分</td>
+    @php
+      foreach($domains[$projectDetail->project->sales_domain_id]['divisions'] as $division) {
+        if ($projectDetail->project->sales_division_id == $division['division_id']) {
+          $currentSub = $division['division_name'];
+          break;
+        }
+      }
+    @endphp
+    <td>{{$currentSub}}</td>
+  </tr>
+  <tr>
+    <td>作業項番</td>
+    <td>{{$projectDetail->project_id}}</td>
+  </tr>
+  <tr>
+    <td>枝番</td>
+    <td>{{$projectDetail->detail_number}}</td>
+  </tr>
+  <tr>
+    <td>受注先</td>
+    <td>{{sprintf('%05d', $projectDetail->project->company_id)}} {{$projectDetail->project->company->name}}</td>
+  </tr>
+  <tr>
+    <td>受注先担当者</td>
+    <td>{{$projectDetail->client_pic}}</td>
+  </tr>
+  <tr>
+    <td>責任者</td>
+    <td>{{$projectDetail->representative->name}}</td>
+  </tr>
+  <tr>
+    <td>件名</td>
+    <td>{{$projectDetail->subject}}</td>
+  </tr>
+  <tr>
+    <td>作業内容</td>
+    <td>{{$projectDetail->work_description}}</td>
+  </tr>
+  <tr>
+    <td>開始日</td>
+    <td>{{$projectDetail->started_date}}</td>
+  </tr>
+  <tr>
+    <td>検収予定日</td>
+    <td>{{$projectDetail->acceptance_date}}</td>
+  </tr>
+  <tr>
+    <td>請求項番</td>
+    <td>{{$projectDetail->billing_number}}</td>
+  </tr>
+  <tr>
+    <td>注文書番号</td>
+    <td>{{$projectDetail->order_number}}</td>
+  </tr>
+  <tr>
+    <td>備考</td>
+    <td>{{$projectDetail->note}}</td>
+  </tr>
+</table>
+<br>
+以上、宜しくお願い致します。<br>
+<br>
+    </body>
+</html>

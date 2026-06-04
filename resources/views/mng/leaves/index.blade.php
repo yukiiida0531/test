@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<title>休業休職一覧 |  プライムグループ社内システム</title>
+		<link href="{{asset('css/style.min.css')}}" rel="stylesheet">
+		<link href="{{asset('css/select2.min.css')}}" rel="stylesheet">
+	</head>
+	<body class="gtwClose">
+
+		@include('common.header')
+
+		<!-- wrap start-->
+		<div class="wrap">
+
+      	@include('common.sidebar')
+
+			<!--mainContents start-->
+			<div class="mainContents">
+
+				@include('common.gtw')
+
+				<!--oneColumn start-->
+				<div class="oneColumn">
+
+					<!--breadClumnbs start-->
+					<div class="breadClumnbs">
+						<nav>
+							<div class="nav-wrapper">
+								<div>
+									<a href="{{url('/')}}" class="breadcrumb">ホーム</a>
+									<span class="breadcrumb">休業休職一覧</span>
+								</div>
+							</div>
+						</nav>
+					</div>
+					<!--breadClumnbs end-->
+
+					<!--searchPrd start-->
+					<div class="searchPrd">
+						<div class="title">休業休職一覧</div>
+
+						<form method="get" action="{{url('/mng/leaves')}}" class="serchForm" id="form">
+
+							<!--contents start-->
+							<div class="contents">
+
+								<!--item start-->
+								<div class="item">
+									<label>部署</label>
+									<select class="browser-default" name="dept" id="dept">
+										<option value="" selected>選択してください。</option>
+										@foreach($depts as $dept)
+										@php $deptId = str_pad($dept->id, 3, 0, STR_PAD_LEFT);@endphp
+										<option value="{{$dept->id}}" @if(old('dept')==$dept->id) selected @endif>{{$dept->name}}</option>
+										@endforeach
+									</select>
+								</div>
+								<!--item end-->
+
+								<!--item start-->
+								<div class="item">
+									<label>社員</label>
+									<select id="user_select" class="browser-default select_search" name="employee">
+									</select>
+									<div class="checkbox">
+										<label style="margin-left:20px">
+											<input type="checkbox" class="filled-in including_retirees" name="including_retirees" id="including_retirees" @if ( (null != old('including_retirees'))&&old('including_retirees')=='on')  checked="checked" @endif>
+											<span>退職者含む</span>
+										</label>
+									</div>
+								</div>
+								<!--item end-->
+
+								<!--item start-->
+								<div class="item">
+									<label>区分</label>
+									<select class="browser-default" name="leave_type">
+										<option value="" selected>選択してください。</option>
+										@foreach(config('common.leave_type') as $index => $type)
+					          			<option value="{{$index}}" @if(old('leave_type')==$index) selected @endif>{{$type['name']}}</option>
+					          			@endforeach
+									</select>
+								</div>
+								<!--item end-->
+
+								<!--item start-->
+								<div class="item">
+									<label for="">期間</label>
+									<div class="pickerBox">
+										<div class="pickerBoxWrap">
+											<input type="text" class="date-format" name="date1" value="{{old('date1')}}">
+											<span class="datepicker"><img src="{{asset('img/icon_calender.svg')}}" alt=""></span>
+										</div>
+									</div>
+									<span>～</span>
+									<div class="pickerBox">
+										<div class="pickerBoxWrap">
+											<input type="text" class="date-format" name="date2" value="{{old('date2')}}">
+											<span class="datepicker"><img src="{{asset('img/icon_calender.svg')}}" alt=""></span>
+										</div>
+									</div>
+								</div>
+								<!--item end-->
+								<input type="hidden" name="extra_search" value="0">
+
+							</div>
+							<!--contents end-->
+
+							<!--btnArea start-->
+							<div class="btnArea">
+								<button type="button" class="submit waves-effect waves-light" id="submit-button">検索</button>
+								<button type="button" class="jsClearBtn waves-effect waves-light">クリア</button>
+							</div>
+							<!--btnArea end-->
+							<input type="hidden" id="old_employee" name="old_employee"  value="{{old('old_employee')}}">
+
+						</form>
+
+					</div>
+					<!--searchPrd end-->
+
+					<!--searchResult start-->
+					<div class="searchResult fullWidth">
+
+						<!--searchResultHeader start-->
+						<div class="searchResultHeader">
+
+							<!--leftContents start-->
+		                @php $total = count($leaves)>0 ? $leaves->total() : 0; @endphp
+							<div class="leftContents">
+								<span class="resultLength">検索結果<strong>{{$total}}</strong>件</span>
+								<div class="resultPagination">
+								@if(count($leaves)>0) {{$leaves->appends(request()->input())->links()}} @endif
+								</div>
+							</div>
+							<!--leftContents end-->
+							<!--rightContents start-->
+							<div class="rightContents">
+							@role('system|officer')
+								<a href="{{url('/mng/leaves/create')}}" class="waves-effect waves-light"><img src="{{asset('img/icon_toggle_white.svg')}}" alt="">新規追加</a>
+							@endrole
+								<a href="{{url('/mng/leaves/export?').http_build_query(request()->query())}}" class="waves-effect waves-light"><img src="{{asset('img/icon_dl_fill_white.svg')}}" alt="">データダウンロード</a>
+							</div>
+							<!--rightContents end-->
+
+						</div>
+						<!--searchResultHeader end-->
+
+						@if($total > 0)
+							<!--searchResultContents start-->
+							<div class="searchResultContents">
+								<table class="shkTable">
+									<thead>
+										<tr>
+										<th>管理番号</th>
+										<th>社員コード</th>
+											<th>社員名</th>
+											<th>所属部署</th>
+											<th>区分</th>
+											<th>開始日</th>
+											<th>終了日</th>
+											<th>日数</th>
+											<th>事由</th>
+										@role('system|officer')
+											<th></th>
+										@endrole
+										</tr>
+									</thead>
+
+									<tbody>
+
+									@foreach ($leaves as $leave)
+										<tr>
+											<td>{{$leave->id}}</td>
+											<td>{{$leave->user->employee_code}}</td>
+											<td>{{$leave->user->name}}</td>
+											<td>{{$leave->user->dept->name}}</td>
+											<td>{{config('common.leave_type')[$leave->leave_type]['name']}}</td>
+											<td>{{$leave->start_date}}</td>
+											<td>{{$leave->end_date}}</td>
+											<td>{{$leave->days}}</td>
+											<td style="text-align:left">{{$leave->note}}</td>
+										@role('system|officer')
+											<td><a href="{{url('/mng/leaves/'.$leave->id.'/edit')}}" class="button waves-effect waves-light">確認</a></td>
+										@endrole
+										</tr>
+                    				@endforeach
+
+									</tbody>
+
+								</table>
+							</div>
+							<!--searchResultContents end-->
+
+							<!--searchResultHeader start-->
+							<div class="searchResultFooter">
+
+								<!--leftContents start-->
+  								<div class="leftContents">
+  									<span class="resultLength">検索結果<strong>{{$total}}</strong>件</span>
+									<div class="resultPagination">
+		                  				@if(count($leaves)>0) {{$leaves->appends(request()->input())->links()}} @endif
+									</div>
+  								</div>
+								<!--leftContents end-->
+
+							</div>
+							<!--searchResultFooter end-->
+						@endif
+
+					</div>
+					<!--searchResult end-->
+
+				</div>
+				<!--oneColumn end-->
+
+			</div>
+			<!--mainContents end-->
+
+		</div>
+		<!--wrap end-->
+
+		<!--scripts start-->
+    	<script src="{{asset('js/bundle.js?Dec2022')}}"></script>
+		<script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
+		<script src="{{asset('js/select2.min.js')}}"></script>
+		<script src="{{asset('js/prime-net.common.js')}}"></script>
+		<script>
+			var isLoad = true;
+			$(document).ready(function() {
+				$('.select_search').select2({
+					language: 'ja',
+					dropdownAutoWidth: true,
+					width: '160px'
+				});
+				$('#including_retirees').trigger('change');
+			});
+
+			$('#dept').on('change', function(){
+				let users = @json($users);
+				userSelect = $('#user_select');
+				userSelect.children().remove();
+				option = $('<option>').val('').prop('selected', true).text("{{config('common.select_caption')['']}}");
+				userSelect.append(option);
+
+				for(userId in users) {
+					if($('#dept').val()==''||users[userId].dept_id==parseInt($('#dept').val())) {
+						if(users[userId].retired==0||$('#including_retirees').prop("checked")==true) {
+							option = $('<option>').val(users[userId].id).text(users[userId].name);
+							userSelect.append(option);
+						}
+					}
+				}
+			});
+				
+			$('#including_retirees').on('change', function() {
+				let users = @json($users);
+				$('.select_search').each(function() {
+					var selectedVal = $(this).val();
+					$(this).children().remove();
+					option = $('<option>').val('').prop('selected', true).text("{{config('common.select_caption')['']}}");
+					$(this).append(option);
+
+					for(userId in users) {
+						if(users[userId].retired==0||$('#including_retirees').prop("checked") == true) {
+							if($('#dept').val()==''||users[userId].dept_id==parseInt($('#dept').val())) {
+								option = $('<option>').val(users[userId].id).text(users[userId].name);
+								$(this).append(option);
+							}
+						}
+					}
+
+					$(this).val(selectedVal).trigger("change");
+					if($(this).prop("selectedIndex")<1) $(this).prop("selectedIndex", 0);
+				});
+
+				if(isLoad) {
+					$('#user_select').find('option').each(function() {
+						if ($(this).val() == $('#old_employee').val()) {
+							$('#user_select').val($('#old_employee').val()).trigger("change");
+						}
+					});
+					isLoad = false;
+				}
+			});
+			$('#submit-button').on('click', function() {
+				$('#old_employee').val($('#user_select').val());
+				$('#form').submit();
+			});
+		</script>
+		<!--scripts end-->
+
+	</body>
+</html>

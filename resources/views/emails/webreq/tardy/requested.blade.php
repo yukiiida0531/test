@@ -1,0 +1,43 @@
+<html>
+    <head>
+        <title>遅刻・早退申請</title>
+    </head>
+    <body>
+社内申請管理システムからの自動送信メールです。<br>
+以下の内容が【登録】されました。<br>
+<br>
+<table>
+  <tr>
+    <td>申請</td>
+    <td>遅刻・早退申請</td>
+  </tr>
+  <tr>
+    <td>種別</td>
+    <td>{{config('common.tardy_type')[$webreq->type]}} ( {{config('common.public_and_private_type')[$webreq->public_type]}} )</td>
+  </tr>
+  <tr>
+    <td>管理ＣＤ</td>
+    <td>{{$webreq->code}}</td>
+  </tr>
+  <tr>
+    <td>所属</td>
+    <td>{{$webreq->user->dept->name}}</td>
+  </tr>
+  <tr>
+    <td>申請者名</td>
+    <td>{{$webreq->user->name}}</td>
+  </tr>
+  <tr>
+    <td>日時</td>
+    <td>{{$webreq->date}} {{$webreq->start_time}} ～ {{$webreq->end_time}}</td>
+  </tr>
+  <tr>
+    <td>事由</td>
+    <td>{{$webreq->note}}</td>
+  </tr>
+</table>
+<br>
+以上、内容をご確認下さい。<br>
+<br>
+    </body>
+</html>

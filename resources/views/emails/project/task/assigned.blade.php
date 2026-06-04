@@ -1,0 +1,48 @@
+<html>
+    <head>
+        <title>タスクが割り当てられました</title>
+    </head>
+    <body>
+※社内申請システムから自動送信されたメールです。<br>
+<br>
+以下の内容のとおり、タスクが割り当てられました。<br>
+<br>
+<table>
+  <tr>
+    <td>作業項番</td>
+    <td>{{$projectTask->projectDetail->full_id}}</td>
+  </tr>
+  <tr>
+    <td>受注先</td>
+    <td>{{sprintf('%05d', $projectTask->projectDetail->project->company_id)}} {{$projectTask->projectDetail->project->company->name}}</td>
+  </tr>
+  <tr>
+    <td>件名</td>
+    <td><a href="{{url('/proj/projects/'.$projectTask->projectDetail->project->id.'/'.$projectTask->projectDetail->detail_number.'/edit')}}">{{$projectTask->projectDetail->subject}}</a></td>
+  </tr>
+  <tr>
+    <td>作業内容</td>
+    <td>{{$projectTask->task->name}}</td>
+  </tr>
+  <tr>
+    <td>担当者</td>
+    <td>{{$projectTask->user->name}}</td>
+  </tr>
+  <tr>
+    <td>予定工数</td>
+    <td>{{$projectTask->quoted_man_days_cost}} 人日</td>
+  </tr>
+  <tr>
+    <td>作業開始予定日</td>
+    <td>{{$projectTask->started_date}}</td>
+  </tr>
+  <tr>
+    <td>作業終了予定日</td>
+    <td>{{$projectTask->ended_date}}</td>
+  </tr>
+</table>
+<br>
+以上、宜しくお願い致します。<br>
+      <br>
+    </body>
+</html>

@@ -1,0 +1,71 @@
+<html>
+    <head>
+        <title>休暇申請【取消】</title>
+    </head>
+    <body>
+社内申請管理システムからの自動送信メールです。<br>
+以下の内容が【取消】されました。<br>
+<br>
+<table>
+  <tr>
+  <td style="width:100px">申請</td>
+    <td>休暇申請</td>
+  </tr>
+  <tr>
+    <td>種別</td>
+    <td>{{config('common.holiday_type')[$webreq->type]['name']}}</td>
+  </tr>
+  <tr>
+    <td>区分</td>
+    <td>{{config('common.holiday_class')[$webreq->class]}}</td>
+  </tr>
+  <tr>
+    <td>管理ＣＤ</td>
+    <td>{{$webreq->code}}</td>
+  </tr>
+  <tr>
+    <td>所属</td>
+    <td>{{$webreq->user->dept->name}}</td>
+  </tr>
+  <tr>
+    <td>申請者名</td>
+    <td>{{$webreq->user->name}}</td>
+  </tr>
+  <tr>
+    <td>取得期間</td>
+    <td>{{$webreq->start_date}} ～ {{$webreq->end_date}}</td>
+  </tr>
+  <tr>
+    <td>取得日数</td>
+    <td>{{$webreq->number_of_days}}日</td>
+  </tr>
+@if($webreq->type==2)
+<tr>
+    <td style="white-space: nowrap;">振替元休日出勤日　</td>
+    <td>{{$webreq->substitute_holiday_work}}</td>
+  </tr>
+@endif 
+  @if($webreq->type==4)
+  <tr>
+    <td>事由種別</td>
+    <td>{{config('common.request_class')[$webreq->request_class]['description']}}</td>
+  </tr>
+  <tr>
+    <td>事由発生日</td>
+    <td>{{$webreq->date_of_occurence}}</td>
+  </tr>
+  <tr>
+    <td>続柄</td>
+    <td>{{$webreq->relationship}}</td>
+  </tr>
+@endif 
+  <tr>
+    <td>事由</td>
+    <td>{{$webreq->note}}</td>
+  </tr>
+</table>
+<br>
+以上、内容をご確認下さい。<br>
+<br>
+    </body>
+</html>

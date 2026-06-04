@@ -1,0 +1,280 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| contains the "web" middleware group. Now create something great!
+|
+*/
+
+  Auth::routes(['register' => false]);
+  //Auth::routes(['register' => false]);
+  Route::get('/', 'HomeController@index')->name('home');
+  Route::get('/home', 'HomeController@index')->name('home');
+
+  // パスワード変更
+  Route::get('/auth/password', 'HomeController@editPassword');
+  Route::post('/auth/password', 'HomeController@updatePassword');
+
+  // 休暇申請
+  Route::get('/user/webreq/holiday', 'User\HolidayWebreqController@index');
+  Route::get('/user/webreq/holiday/create', 'User\HolidayWebreqController@create');
+  Route::post('/user/webreq/holiday', 'User\HolidayWebreqController@store');
+
+  // 遅刻・早退申請
+  Route::get('/user/webreq/tardy', 'User\TardyWebreqController@index');
+  Route::get('/user/webreq/tardy/create', 'User\TardyWebreqController@create');
+  Route::post('/user/webreq/tardy', 'User\TardyWebreqController@store');
+
+  // 旅費申請
+  Route::get('/user/webreq/travel', 'User\TravelWebreqController@index');
+  Route::get('/user/webreq/travel/create', 'User\TravelWebreqController@create');
+  Route::post('/user/webreq/travel', 'User\TravelWebreqController@store');
+
+  // 名刺申請
+  Route::get('/user/webreq/card', 'User\CardWebreqController@index');
+  Route::get('/user/webreq/card/create', 'User\CardWebreqController@create');
+  Route::post('/user/webreq/card', 'User\CardWebreqController@store');
+
+  // 勤務報告書
+  Route::get('/user/reports', 'User\ReportController@index');
+  Route::get('/user/reports/export', 'User\ReportController@export');
+  Route::get('/user/reports/edit', 'User\ReportController@edit');
+  Route::post('/user/reports/edit', 'User\ReportController@store');
+  Route::get('/user/reports/{number}/edit', 'User\ReportController@edit');
+  Route::post('/user/reports/{number}/edit', 'User\ReportController@store');
+
+// 社内からアクセス可能
+Route::group(['middleware' => ['ip.companies']], function() {
+
+  // お知らせ
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/user/notice', 'User\NoticeController@index');
+    Route::get('/user/notice/create', 'User\NoticeController@create');
+    Route::post('/user/notice', 'User\NoticeController@store');
+    Route::get('/user/notice/{id}/edit', 'User\NoticeController@edit');
+    Route::put('/user/notice/{id}', 'User\NoticeController@update');
+    Route::delete('/user/notice/{id}', 'User\NoticeController@delete');
+  });
+
+});
+
+
+// 社内からアクセス可能
+Route::group(['middleware' => ['ip.companies']], function() {
+
+  // 取引先（参照）
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/companies', 'Project\CompanyController@list');
+    Route::get('/proj/companies/export', 'Project\CompanyController@export');
+    Route::get('/proj/companies/{id}/edit', 'Project\CompanyController@edit');
+  });
+
+  // 取引先(更新)
+  Route::group(['middleware' => ['permission:write']], function () {
+    Route::get('/proj/companies/create', 'Project\CompanyController@create');
+    Route::post('/proj/companies', 'Project\CompanyController@store');
+    Route::put('/proj/companies/{id}', 'Project\CompanyController@update');
+  });
+
+  // 取引先(削除)
+  Route::group(['middleware' => ['permission:delete']], function () {
+    Route::delete('/proj/companies/{id}', 'Project\CompanyController@delete');
+  });
+
+  // プロジェクト(参照)
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/projects', 'Project\ProjectController@list');
+    Route::get('/proj/projects/export', 'Project\ProjectController@export');
+    Route::get('/proj/projects/{id}/{number}/edit', 'Project\ProjectController@edit');
+    Route::get('/proj/projects/{id}/{number}/export', 'Project\ProjectController@exportSlip');
+  });
+
+  // プロジェクト(更新)
+  Route::group(['middleware' => ['permission:write']], function () {
+    Route::get('/proj/projects/create', 'Project\ProjectController@create');
+    Route::post('/proj/projects', 'Project\ProjectController@store');
+    Route::get('/proj/projects/{id}/{number}/duplicate', 'Project\ProjectController@duplicate');
+    Route::put('/proj/projects/{id}/{number}', 'Project\ProjectController@update');
+  });
+
+  // プロジェクト(削除)
+  Route::group(['middleware' => ['permission:delete']], function () {
+    Route::delete('/proj/projects/{id}/{number}', 'Project\ProjectController@delete');
+  });
+
+  // 発注先
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/suppliers', 'Project\ProjectSupplierController@list');
+    Route::get('/proj/suppliers/export', 'Project\ProjectSupplierController@export');
+    Route::get('/proj/projects/{id}/{number}/suppliers', 'Project\ProjectSupplierController@index');
+  });
+
+  // タスク
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/projects/{id}/{number}/tasks', 'Project\ProjectTaskController@index');
+    Route::get('/proj/tasks', 'Project\ProjectTaskController@list');
+  });
+
+  // ガントチャート
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/gantt', 'Project\GanttController@list');
+  });
+
+  // コスト
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/projects/{id}/{number}/cost', 'Project\CostController@index');
+    Route::get('/proj/projects/{id}/{number}/cost/cost', 'Project\CostController@cost');
+  });
+
+  // 見積書(参照)
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/quotations', 'Project\ProjectQuotationController@list');
+    Route::get('/proj/projects/{id}/{number}/quotations', 'Project\ProjectQuotationController@index');
+    Route::get('/proj/projects/{id}/{number}/quotations/{quotation_number}/export', 'Project\ProjectQuotationController@export');
+    Route::get('/proj/projects/{id}/{number}/quotations/{quotation_number}/edit', 'Project\ProjectQuotationController@edit');
+  });
+
+  // 見積書(更新)
+  Route::group(['middleware' => ['permission:write']], function () {
+    Route::get('/proj/projects/{id}/{number}/quotations/create', 'Project\ProjectQuotationController@create');
+    Route::post('/proj/projects/{id}/{number}/quotations', 'Project\ProjectQuotationController@store');
+    Route::get('/proj/projects/{id}/{number}/quotations/{quotation_number}/duplicate', 'Project\ProjectQuotationController@duplicate');
+    Route::post('/proj/projects/{id}/{number}/quotations/{quotation_number}', 'Project\ProjectQuotationController@update');
+  });
+
+  // 見積書(削除)
+  Route::group(['middleware' => ['permission:delete']], function () {
+    Route::delete('/proj/projects/{id}/{number}/quotations/{quotation_number}', 'Project\ProjectQuotationController@delete');
+  });
+
+  // 請求書(参照)
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/bills', 'Project\ProjectBillController@list');
+    Route::get('/proj/projects/{id}/{number}/bill', 'Project\ProjectBillController@index');
+    Route::get('/proj/projects/{project_id}/{detail}/bill/export', 'Project\ProjectBillController@export');
+  });
+
+  // 請求書(更新)
+  Route::group(['middleware' => ['permission:write']], function () {
+    Route::post('/proj/projects/{project_id}/{detail}/bill', 'Project\ProjectBillController@store');
+    Route::get('/proj/projects/{project_id}/{detail}/bill/create', 'Project\ProjectBillController@create');
+    Route::get('/proj/projects/{project_id}/{detail}/bill/export', 'Project\ProjectBillController@export');
+    Route::put('/proj/projects/{project_id}/{detail}/bill', 'Project\ProjectBillController@update');
+  });
+
+  // 請求書(削除)
+  Route::group(['middleware' => ['permission:delete']], function () {
+    Route::delete('/proj/projects/{project_id}/{detail}/bill', 'Project\ProjectBillController@delete');
+  });
+
+  // 納品書
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/projects/{id}/{number}/delivery', 'Project\ProjectBillController@showDelivery');
+  });
+
+  // 合計請求書(更新)
+  Route::group(['middleware' => ['permission:write']], function () {
+    Route::get('/proj/totalbills/create', 'Project\ProjectTotalBillController@create');
+    Route::post('/proj/totalbills', 'Project\ProjectTotalBillController@store');
+    Route::post('/proj/totalbills/{total_bill_id}', 'Project\ProjectTotalBillController@update');
+    Route::post('/proj/totalbills/{total_bill_id}/info', 'Project\ProjectTotalBillController@updateInfo');
+  });
+
+  // 合計請求書(参照)
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/totalbills', 'Project\ProjectTotalBillController@list');
+    Route::get('/proj/totalbills/{total_bill_id}', 'Project\ProjectTotalBillController@edit');
+    Route::get('/proj/totalbills/{total_bill_id}/export', 'Project\ProjectTotalBillController@export');
+    Route::get('/proj/totalbills/{total_bill_id}/info', 'Project\ProjectTotalBillController@editInfo');
+    Route::get('/proj/totalbills/{total_bill_id}/bills', 'Project\ProjectTotalBillController@showBills');
+  });
+
+  // 合計請求書(削除)
+  Route::group(['middleware' => ['permission:delete']], function () {
+    Route::delete('/proj/totalbills/{total_bill_id}', 'Project\ProjectTotalBillController@delete');
+  });
+
+  // 合計納品書
+  Route::group(['middleware' => ['permission:read']], function () {
+    Route::get('/proj/totalbills/{total_bill_id}/delivery', 'Project\ProjectTotalBillController@showDelivery');
+  });
+
+  // ドメイン管理
+  Route::get('/proj/domains', 'Project\DomainController@list');
+
+  // 管理画面
+  Route::group(['middleware' => ['role:system|officer|manager']], function () {
+    // 休暇申請管理
+    Route::get('/mng/holidayreq', 'Management\HolidayWebreqController@index');
+    Route::get('/mng/holidayreq/export', 'Management\HolidayWebreqController@export');
+
+    // 遅刻・早退申請管理
+    Route::get('/mng/tardyreq', 'Management\TardyWebreqController@index');
+    Route::get('/mng/tardyreq/export', 'Management\TardyWebreqController@export');
+
+    // 旅費申請管理
+    Route::get('/mng/travelreq', 'Management\TravelWebreqController@index');
+
+    // 名刺申請管理
+    Route::get('/mng/cardreq', 'Management\CardWebreqController@index');
+
+    // 出退勤管理管理
+    Route::get('/mng/attendance', 'Management\AttendanceController@index');
+
+    // 集計
+    Route::get('/mng/aggregate', 'Management\AggregateController@index');
+    Route::get('/mng/aggregate/worktimes', 'Management\AggregateController@outputWorkTimes');
+    Route::get('/mng/aggregate/monthlyworktimes', 'Management\AggregateController@outputMonthlyWorkTimes');
+    Route::get('/mng/aggregate/costs', 'Management\AggregateController@outputCosts');
+    Route::get('/mng/aggregate/projects', 'Management\AggregateController@outputCostsByProject');
+
+    // 勤務報告書
+    Route::get('/mng/reports', 'Management\ReportController@index');
+    Route::get('/mng/reports/export', 'Management\ReportController@exportMultiple');
+    Route::get('/mng/reports/{employee_code}', 'Management\ReportController@show');
+    Route::get('/mng/reports/{employee_code}/export', 'Management\ReportController@export');
+    Route::get('/mng/reports/{employee_code}/{number}/edit', 'Management\ReportController@edit');
+
+  });
+
+  // システム管理画面
+  Route::group(['middleware' => ['role:system']], function () {
+    // 社員管理
+    Route::get('/mng/employees', 'Management\EmployeeController@index');
+    Route::get('/mng/employees/register', 'Management\EmployeeController@register');
+    Route::post('/mng/employees', 'Management\EmployeeController@store');
+    Route::get('/mng/employees/{employee_code}/edit', 'Management\EmployeeController@edit');
+    Route::post('/mng/employees/{employee_code}', 'Management\EmployeeController@update');
+    Route::delete('/mng/employees/{employee_code}', 'Management\EmployeeController@delete');
+
+    // 基準時間管理
+    Route::get('/mng/basetimes/{employee_code}', 'Management\BaseTimeController@index');
+    Route::get('/mng/basetimes/{employee_code}/register', 'Management\BaseTimeController@register');
+    Route::post('/mng/basetimes/{employee_code}', 'Management\BaseTimeController@store');
+    Route::get('/mng/basetimes/{employee_code}/{number}/edit', 'Management\BaseTimeController@edit');
+    Route::post('/mng/basetimes/{employee_code}/{number}', 'Management\BaseTimeController@update');
+    Route::delete('/mng/basetimes/{employee_code}/{number}', 'Management\BaseTimeController@delete');
+
+    // 部署管理
+    Route::get('/mng/depts', 'Management\DeptController@index');
+    Route::get('/mng/depts/create', 'Management\DeptController@create');
+    Route::post('/mng/depts', 'Management\DeptController@store');
+    Route::get('/mng/depts/{id}/edit', 'Management\DeptController@edit');
+    Route::post('/mng/depts/{id}', 'Management\DeptController@update');
+    Route::delete('/mng/depts/{id}', 'Management\DeptController@delete');
+
+    // 休業日管理
+    Route::get('/mng/holidays', 'Management\HolidayController@index');
+    Route::get('/mng/holidays/create', 'Management\HolidayController@create');
+    Route::post('/mng/holidays', 'Management\HolidayController@store');
+    Route::get('/mng/holidays/{year}/edit', 'Management\HolidayController@edit');
+    Route::put('/mng/holidays/{year}', 'Management\HolidayController@update');
+
+  });
+
+});

@@ -1,0 +1,25 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Dept extends Model
+{
+    use SoftDeletes;
+
+    protected $dates = ['deleted_at'];
+
+    /**
+     * 部署に関連する社員レコードを取得
+     */
+    public function users()
+    {
+        return $this->hasMany('App\User');
+    }
+
+    public function notice() {
+      return $this->hasOne('App\Notice');
+    }
+}

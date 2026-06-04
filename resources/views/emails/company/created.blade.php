@@ -1,0 +1,277 @@
+<html>
+    <head>
+        <title>取引先が登録されました</title>
+    </head>
+    <body>
+※社内申請システムから自動送信されたメールです。<br>
+<br>
+以下の内容のとおり、取引先情報を登録致しました。<br>
+<br>
+<table>
+  <tr>
+    <td nowrap>取引先コード</td>
+    <td>{{sprintf('%05d', $company->id)}}</td>
+  </tr>
+  <tr>
+    <td>【基本情報】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>登録区分</td>
+    <td>{{$company->cs}}</td>
+  </tr>
+  <tr>
+    <td>取引先名</td>
+    <td><a href="{{url('/proj/companies/'.$company->id.'/edit')}}">{{$company->name}}</a></td>
+  </tr>
+  <tr>
+    <td>フリガナ</td>
+    <td>{{$company->kana}}</td>
+  </tr>
+  <tr>
+    <td>略称</td>
+    <td>{{$company->abbreviation}}</td>
+  </tr>
+  <tr>
+    <td>法人番号</td>
+    <td>{{$company->corporate_number}}</td>
+  </tr>
+  <tr>
+    <td>個人事業主</td>
+    <td>@if($company->solo_proprietorship==1) はい @else いいえ @endif</td>
+  </tr>
+  <tr>
+    <td style="white-space:nowrap">適格請求書発行事業者</td>
+    <td>@isset(config('common.qualified_invoice')[$company->qualified_invoice]) {{config('common.qualified_invoice')[$company->qualified_invoice]}} @endisset</td>    
+  </tr>
+  <tr>
+    <td>登録番号</td>
+    <td>@isset($company->registration_number)T{{$company->registration_number}}@endisset</td>
+  </tr>
+  <tr>
+    <td>【取引事業所】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td style="vertical-align:top">住所</td>
+    <td>
+      〒{{$company->zip_code}}<br>
+      {{config('pref')[$company->prefecture]}}{{$company->city}}<br>
+      {{$company->address}}<br>
+    </td>
+  </tr>
+  <tr>
+    <td>電話番号</td>
+    <td>{{$company->tel}}</td>
+  </tr>
+  <tr>
+    <td>ＦＡＸ番号</td>
+    <td>{{$company->fax}}</td>
+  </tr>
+  <tr>
+    <td>【本社所在地】</td>
+    <td>@if($company->same_as==1)※取引事業所に同じ@endif</td>
+  </tr>
+  
+  <tr>
+    <td style="vertical-align:top">住所</td>
+    <td>
+      〒{{$company->head_office_zip_code}}<br>
+      {{config('pref')[$company->head_office_prefecture]}}{{$company->head_office_city}}<br>
+      {{$company->head_office_address}}<br>
+    </td>
+  </tr>
+  <tr>
+    <td>電話番号</td>
+    <td>{{$company->head_office_tel}}</td>
+  </tr>
+  <tr>
+    <td>ＦＡＸ番号</td>
+    <td>{{$company->head_office_fax}}</td>
+  </tr>
+  <tr>
+    <td>URL</td>
+    <td>{{$company->company_url}}</td>
+  </tr>
+  <tr>
+    <td>【代表者】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>役職</td>
+    <td>{{$company->representative_position}}</td>
+  </tr>
+  <tr>
+    <td>氏名</td>
+    <td>{{$company->representative_name}}</td>
+  </tr>
+  <tr>
+    <td>連絡先</td>
+    <td>{{$company->representative_email}}</td>
+  </tr>
+  <tr>
+    <td>【営業担当者】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>所属</td>
+    <td>{{$company->sales_dept}}</td>
+  </tr>
+  <tr>
+    <td>役職</td>
+    <td>{{$company->sales_position}}</td>
+  </tr>
+  <tr>
+    <td>氏名</td>
+    <td>{{$company->sales_pic}}</td>
+  </tr>
+  <tr>
+    <td>連絡先</td>
+    <td>{{$company->sales_email}}</td>
+  </tr>
+  <tr>
+    <td>【会社概要】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>設立年月日</td>
+    @php
+      $estYear = isset($company->est_year) ? $company->est_year.'年' : '';
+      $estMonth = isset($company->est_month) ? $company->est_month.'月' : '';
+      $estDay = isset($company->est_day) ? $company->est_day.'日' : '';
+      $estDate = $estYear.$estMonth.$estDay;
+    @endphp
+    <td>{{$estDate}}</td>
+  </tr>
+  <tr>
+    <td>資本金</td>
+    <td>@isset($company->capital) {{number_format($company->capital)}} 円 @endisset</td>
+  </tr>
+  <tr>
+    <td>業種</td>
+    <td>{{$company->industry}}</td>
+  </tr>
+  <tr>
+    <td>社員数</td>
+    <td>@isset($company->number_of_employees) {{number_format($company->number_of_employees)}}  人 @endisset</td>
+  </tr>
+  <tr>
+    <td>決算月</td>
+    <td>{{$company->closing_month}} @isset($company->closing_month) 月 @endisset</td>
+  </tr>
+  <tr>
+    <td>営業品目１</td>
+    <td>{{$company->business_item1}}</td>
+  </tr>
+  <tr>
+    <td>営業品目２</td>
+    <td>{{$company->business_item2}}</td>
+  </tr>
+  <tr>
+    <td>営業品目３</td>
+    <td>{{$company->business_item3}}</td>
+  </tr>
+  <tr>
+    <td>営業品目４</td>
+    <td>{{$company->business_item4}}</td>
+  </tr>
+  <tr>
+    <td>営業品目５</td>
+    <td>{{$company->business_item5}}</td>
+  </tr>
+
+  <tr>
+    <td>弊社担当者</td>
+    <td>{{$company->user->name}}</td>
+  </tr>
+  @if($company->client->exists)
+  <tr>
+    <td>【受注先情報】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>受注先部署</td>
+    <td>{{$company->client->dept}}</td>
+  </tr>
+  <tr>
+    <td>受注先役職</td>
+    <td>{{$company->client->position}}</td>
+  </tr>
+  <tr>
+    <td>受注先担当者</td>
+    <td>{{$company->client->pic}}</td>
+  </tr>
+  <tr>
+    <td>受注先担当者EMAIL</td>
+    <td>{{$company->client->email}}</td>
+  </tr>
+  <tr>
+    <td>支払条件</td>
+    <td>
+      {{$company->client->cut_off_day}}日締め/{{$company->client->payment_term}}ヵ月後{{$company->client->payment_day}}日支払<br>
+      @isset($company->client->payment_type) {{config('common.payment_type')[$company->client->payment_type]}} @endisset
+    </td>
+  </tr>
+  <tr>
+    <td>振込先</td>
+    <td>{{$company->client->transfer_to_name}}</td>
+  </tr>
+  @endif
+  @if($company->supplier->exists)
+  <tr>
+    <td>【発注先情報】</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>発注先部署</td>
+    <td>{{$company->supplier->dept}}</td>
+  </tr>
+  <tr>
+    <td>発注先役職</td>
+    <td>{{$company->supplier->position}}</td>
+  </tr>
+  <tr>
+    <td>発注先担当者</td>
+    <td>{{$company->supplier->pic}}</td>
+  </tr>
+  <tr>
+    <td>発注先担当者E-Mail</td>
+    <td>{{$company->supplier->email}}</td>
+  </tr>
+  <tr>
+    <td>振込銀行</td>
+    <td>{{$company->supplier->bank}}</td>
+  </tr>
+  <tr>
+    <td>支店名</td>
+    <td>{{$company->supplier->branch}}</td>
+  </tr>
+  <tr>
+    <td>預金口座</td>
+    <td>@isset($company->supplier->account_type) {{config('common.account_type')[$company->supplier->account_type]}} @endisset</td>
+  </tr>
+  <tr>
+    <td>口座番号</td>
+    <td>{{$company->supplier->account_number}}</td>
+  </tr>
+  <tr>
+    <td>口座名義</td>
+    <td>{{$company->supplier->account_holder}}</td>
+  </tr>
+  <tr>
+    <td>弊社支払条件</td>
+    <td>
+      {{$company->supplier->cut_off_day}}日締め/{{$company->supplier->payment_term}}ヵ月後{{$company->supplier->payment_day}}日支払</td>
+    </td>
+  </tr>
+  @endif
+  <tr>
+    <td style="vertical-align:top">備考</td>
+    <td style="white-space: pre-wrap;">{{$company->note}}</td>
+  </tr>
+</table>
+<br>
+以上、宜しくお願い致します。<br>
+<br>
+</body>
+</html>

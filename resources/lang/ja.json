@@ -1,0 +1,18 @@
+{
+    "system": "システム管理者",
+    "admin": "管理者",
+    "officer" : "役員",
+    "keiei": "経営企画部ユーザ",
+    "user1": "一般ユーザ１",
+    "user2": "一般ユーザ２",
+    "guest": "ゲストユーザ",
+
+    "president": "社長",
+    "keiei1": "経営企画部1",
+    "keiei2": "経営企画部2",
+    "keiei3": "事務管理",
+    "general_manager": "部長",
+    "manager": "マネージャ",
+    "member": "メンバ",
+    "chairman": "会長"
+}

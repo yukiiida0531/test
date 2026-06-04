@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="18"
+   height="18"
+   viewBox="0 0 18 18"
+   version="1.1"
+   id="svg11"
+   sodipodi:docname="icon_gtw_stroke_dark.svg"
+   inkscape:version="1.1 (c68e22c387, 2021-05-23)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs15" />
+  <sodipodi:namedview
+     id="namedview13"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     showgrid="false"
+     inkscape:zoom="42.944444"
+     inkscape:cx="9"
+     inkscape:cy="8.9650712"
+     inkscape:window-width="1690"
+     inkscape:window-height="1020"
+     inkscape:window-x="96"
+     inkscape:window-y="0"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg11" />
+  <path
+     d="M9 1.5A7.5 7.5 0 1 1 1.5 9 7.509 7.509 0 0 1 9 1.5zM9 0a9 9 0 1 0 9 9 9 9 0 0 0-9-9zm.75 9V4.5h-1.5v6h5.25V9z"
+     fill="#fff"
+     id="path9"
+     style="fill:#666666" />
+</svg>

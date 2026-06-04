@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta http-equiv="X-UA-Compatible" content="ie=edge">
+		<title>勤務報告書 | 勤務報告書一覧 |  プライムグループ社内システム</title>
+		<link href="{{asset('css/style.min.css')}}" rel="stylesheet">
+	</head>
+	<body class="gtwClose">
+
+		@include('common.header')
+
+		<!-- wrap start-->
+		<div class="wrap">
+
+      @include('common.sidebar')
+
+			<!--mainContents start-->
+			<div class="mainContents">
+
+				@include('common.gtw')
+
+				<!--oneColumn start-->
+				<div class="oneColumn">
+
+					<!--breadClumnbs start-->
+					<div class="breadClumnbs">
+						<nav>
+							<div class="nav-wrapper">
+								<div>
+									<a href="{{url('/')}}" class="breadcrumb">ホーム</a>
+									@if(isset($search) && $search['type'] == 'reports')
+									<a href="{{url('/mng/'.$search['sub_type'])}}{{isset($search['query']) ? '?'.$search['query'] : ''}}" class="breadcrumb">{{config('common.report_search_type')[$search['sub_type']]}}</a>
+									@endif
+									<span class="breadcrumb">勤務報告書</span>
+								</div>
+							</div>
+						</nav>
+					</div>
+					<!--breadClumnbs end-->
+
+					<!--prdMod start-->
+					<div class="prdMod prdMod--add">
+
+						<div class="subpageTitle">勤務報告書</div>
+
+						@php
+							$urls = explode('?', request()->fullUrl());
+							$query = count($urls)>1 ? "?".$urls[1] : "";
+						@endphp
+
+						<form class="form">
+							<div class="kInfo">
+								<div>
+									<select class="browser-default" id="ym-select" name="ym">
+										@foreach($yms as $index => $value)
+										<option value="{{$index}}" @if($index==$date['year'].str_pad($date['month'], 2, 0, STR_PAD_LEFT)) selected @endif>{{$value}}</option>
+										@endforeach
+									</select>
+								</div>
+								<div>社員コード：{{$targetUser->employee_code}}</div>
+								<div>{{$targetUser->name}}</div>
+								<div><a href="{{$urls[0].'/export'.$query}}" class="button"><img src="{{asset('img/icon_dl_fill_white.svg')}}" alt="">ダウンロード</a></div>
+							</div>
+						</form>
+
+						<div class="kPagination">
+							<ul>
+								<li><a href="{{$urls[0].$query}}" class="button">月報</a></li>
+								<li><a href="{{$urls[0].'/1/edit'.$query}}" class="button">1-10</a></li>
+								<li><a href="{{$urls[0].'/2/edit'.$query}}" class="button">11-20</a></li>
+								<li><a href="{{$urls[0].'/3/edit'.$query}}" class="button">21-{{$date['endOfMonth']}}</a></li>
+							</ul>
+						</div>
+
+						<table class="kTable">
+
+							<thead>
+								<tr>
+									<th>日</th>
+									<th>曜日</th>
+									<th>始業時間</th>
+									<th>終業時間</th>
+									<th>休憩時間</th>
+									<th>遅刻早退</th>
+									<th>労働時間</th>
+									<th>残業時間</th>
+									<th>深夜残業</th>
+									<th>有給休暇</th>
+									<th>振替休暇</th>
+									<th>特別休暇</th>
+									<th>慶弔休暇</th>
+									<th>欠勤</th>
+									<th>作業合計</th>
+								</tr>
+							</thead>
+							<tbody>
+
+                				@for($i=1; $i<=$date['endOfMonth']; $i++)
+								@php
+									$color = "";
+									if ($date['dayOfWeek'][$i]=='土') $color = 'color:#3333FF';
+									elseif (in_array($date['dayOfWeek'][$i], ['日','祝','休'])) $color = 'color:#FF0000';
+								@endphp
+
+                				@if(!empty($dailyReports[$i]))
+								<tr style="{{!empty($color)?'background-color:#e5e5e5':''}}">
+									<td style="{{$color}}">{{$i}} @if($dailyReports[$i]->custom)<span style="color:#FF0000;">※</span>@endif</td>
+									<td style="{{$color}}">{{$date['dayOfWeek'][$i]}}</td>
+									@php
+										$class = '';
+										if ($targetUser->attendance_registration) {
+											if (isset($dailyReports[$i]->start_time) && !isset($attendances[$i]->start_time)) {
+											// 日報ありかつ出退勤なし
+												$class = 'attention';
+											} else if (!isset($dailyReports[$i]->start_time) && isset($attendances[$i]->start_time)) {
+											// 日報なしかつ出退勤あり
+												$class = 'attention';
+											} else if (isset($attendances[$i]->start_time)) {
+												if ($dailyReports[$i]->start_time_min < $attendances[$i]->start_time_min) {
+													$class = 'attention';
+												}
+											}
+										}
+									@endphp
+									<td class="{{$class}}">{{$dailyReports[$i]->start_time}} {{isset($attendances[$i]->start_time) ? '['.$attendances[$i]->start_time.']' : ''}}</td>
+									@php
+										$class = '';
+										if ($targetUser->attendance_registration) {
+											if (isset($dailyReports[$i]->end_time) && !isset($attendances[$i]->end_time)) {
+											// 日報ありかつ出退勤なし
+												$class = 'attention';
+											} else if (!isset($dailyReports[$i]->end_time) && isset($attendances[$i]->end_time)) {
+											// 日報なしかつ出退勤あり
+												$class = 'attention';
+											} else if (isset($attendances[$i]->end_time)) {
+											// 出退勤あり
+												// 退勤時間補正
+												$attendanceEndTimeMin = isset($attendances[$i]->start_time) && $attendances[$i]->start_time_min > $attendances[$i]->end_time_min ? $attendances[$i]->end_time_min+24*60 : $attendances[$i]->end_time_min;
+												if ($dailyReports[$i]->end_time_min > $attendanceEndTimeMin) {
+													$class = 'attention';
+												}
+											}
+										}
+
+									@endphp
+									<td class="{{$class}}">{{$dailyReports[$i]->end_time}} {{isset($attendances[$i]->end_time) ? '['.$attendances[$i]->end_time.']' : ''}}</td>
+									<td>{{$dailyReports[$i]->break_time}}</td>
+									@php
+										$class = '';
+										if (isset($dailyReports[$i]->tardy_and_others_time) && !isset($webreq[$i]['tardy'])) {
+											$class = 'attention ';
+										} else if (!isset($dailyReports[$i]->tardy_and_others_time) && isset($webreq[$i]['tardy'])) {
+											$class = 'attention ';
+										}
+										if (isset($webreq[$i]['tardy'])) {
+											$class .= 'icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+										<span>{{$dailyReports[$i]->tardy_and_others_time}}</span>
+										@if(isset($webreq[$i]['tardy']))
+										@foreach($webreq[$i]['tardy'] as $type => $value)
+										@if($type==1)<div><span>遅</span></div>
+										@elseif($type==2)<div><span>早</span></div>
+										@elseif($type==3)<div><span>外</span></div>
+										@endif
+										@endforeach
+										@endif
+									</td>
+									<td>{{$dailyReports[$i]->working_time}}</td>
+									<td>{{$dailyReports[$i]->over_time}}</td>
+									<td>{{$dailyReports[$i]->late_night_over_time}}</td>
+									@php
+										$class = '';
+										if (isset($dailyReports[$i]->paid_holiday_time) && empty($webreq[$i]['holiday'][1])) {
+											$class = 'attention ';
+										} else if (!isset($dailyReports[$i]->paid_holiday_time) && !empty($webreq[$i]['holiday'][1])) {
+											$class = 'attention ';
+										}
+										if (!empty($webreq[$i]['holiday'][1])) {
+											$class .= 'icon_webreq';
+										}
+									@endphp
+                					<td class="{{$class}}">
+										<span>{{$dailyReports[$i]->paid_holiday_time}}</span>
+										@if(!empty($webreq[$i]['holiday'][1]))
+											@php $temp = $webreq[$i]['holiday'][1]['class']; @endphp
+											@if($temp==1)<div><span>休</span></div>
+											@elseif($temp==2)<div><span>前</span></div>
+											@elseif($temp==3)<div><span>後</span></div>
+											@endif
+										@endif
+                					</td>
+									@php
+										$class = '';
+										if (isset($dailyReports[$i]->toil_holiday_time) && empty($webreq[$i]['holiday'][2])) {
+											$class = 'attention ';
+										} else if (!isset($dailyReports[$i]->toil_holiday_time) && !empty($webreq[$i]['holiday'][2])) {
+											$class = 'attention ';
+										}
+										if (!empty($webreq[$i]['holiday'][2])) {
+											$class .= 'icon_webreq';
+										}
+									@endphp
+                					<td class="{{$class}}">
+										<span>{{$dailyReports[$i]->toil_holiday_time}}</span>
+										@if(!empty($webreq[$i]['holiday'][2]))
+											@php $temp = $webreq[$i]['holiday'][2]['class']; @endphp
+											@if($temp==1)<div><span>休</span></div>
+											@elseif($temp==2)<div><span>前</span></div>
+											@elseif($temp==3)<div><span>後</span></div>
+											@endif
+										@endif
+                					</td>
+									@php
+										$class = '';
+										if (isset($dailyReports[$i]->special_holiday_time) && empty($webreq[$i]['holiday'][3])) {
+											$class = 'attention ';
+										} else if (!isset($dailyReports[$i]->special_holiday_time) && !empty($webreq[$i]['holiday'][3])) {
+											$class = 'attention ';
+										}
+										if (!empty($webreq[$i]['holiday'][3])) {
+											$class .= 'icon_webreq';
+										}
+									@endphp
+            						<td class="{{$class}}">
+										<span>{{$dailyReports[$i]->special_holiday_time}}</span>
+										@if(!empty($webreq[$i]['holiday'][3]))
+											@php $temp = $webreq[$i]['holiday'][3]['class']; @endphp
+											@if($temp==1)<div><span>休</span></div>@endif
+										@endif
+                					</td>
+									@php
+										$class = '';
+										if (isset($dailyReports[$i]->condolence_holiday_time) && empty($webreq[$i]['holiday'][4])) {
+											$class = 'attention ';
+										} else if (!isset($dailyReports[$i]->condolence_holiday_time) && !empty($webreq[$i]['holiday'][4])) {
+											$class = 'attention ';
+										}
+										if (!empty($webreq[$i]['holiday'][4])) {
+											$class .= 'icon_webreq';
+										}
+									@endphp
+            						<td class="{{$class}}">
+										<span>{{$dailyReports[$i]->condolence_holiday_time}}</span>
+										@if(!empty($webreq[$i]['holiday'][4]))
+											@php $temp = $webreq[$i]['holiday'][4]['class']; @endphp
+											@if($temp==1)<div><span>休</span></div>@endif
+										@endif
+                					</td>
+									@php
+										$class = '';
+										if (isset($dailyReports[$i]->absence_holiday_time) && empty($webreq[$i]['holiday'][9])) {
+											$class = 'attention ';
+										} else if (!isset($dailyReports[$i]->absence_holiday_time) && !empty($webreq[$i]['holiday'][9])) {
+											$class = 'attention ';
+										}
+										if (!empty($webreq[$i]['holiday'][9])) {
+											$class .= 'icon_webreq';
+										}
+									@endphp
+                					<td class="{{$class}}">
+										<span>{{$dailyReports[$i]->absence_holiday_time}}</span>
+										@if(!empty($webreq[$i]['holiday'][9]))
+											@php $temp = $webreq[$i]['holiday'][9]['class']; @endphp
+											@if($temp==1)<div><span>休</span></div>@endif
+										@endif
+                					</td>
+									@php
+										$class = $dailyReports[$i]->working_time == $dailyWorkingTimes[$i] ? '' : 'attention';
+									@endphp
+									<td class="{{$class}}">
+										{{$dailyWorkingTimes[$i]}}
+									</td>
+								</tr>
+								@else
+								<tr style="{{!empty($color)?'background-color:#e5e5e5':''}}">
+									<td style="{{$color}}">{{$i}}</td>
+									<td style="{{$color}}">{{$date['dayOfWeek'][$i]}}</td>
+									@php
+										$class = isset($attendances[$i]->start_time) ? 'attention' : '';
+									@endphp
+									<td class="{{$class}}">{{isset($attendances[$i]->start_time) ? '['.$attendances[$i]->start_time.']' : ''}}</td>
+									@php
+										$class = isset($attendances[$i]->end_time) ? 'attention' : '';
+									@endphp
+									<td class="{{$class}}">{{isset($attendances[$i]->end_time) ? '['.$attendances[$i]->end_time.']' : ''}}</td>
+									<td></td>
+									@php
+										$class = '';
+										if (isset($webreq[$i]['tardy'])) {
+											$class = 'attention icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+										@if(isset($webreq[$i]['tardy']))
+										@foreach($webreq[$i]['tardy'] as $type => $value)
+											@if($type==1)<div><span>遅</span></div>
+											@elseif($type==2)<div><span>早</span></div>
+											@elseif($type==3)<div><span>外</span></div>
+											@endif
+										@endforeach
+										@endif
+									</td>
+									<td></td>
+									<td></td>
+									<td></td>
+									@php
+										$class = '';
+										if (!empty($webreq[$i]['holiday'][1])) {
+											$class = 'attention icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+                    					@if(!empty($webreq[$i]['holiday'][1]))
+											@if($webreq[$i]['holiday'][1]['class']==1)<div><span>休</span></div>
+											@elseif($webreq[$i]['holiday'][1]['class']==2)<div><span>前</span></div>
+											@elseif($webreq[$i]['holiday'][1]['class']==3)<div><span>後</span></div>
+											@endif
+										@endif
+									</td>
+									@php
+										$class = '';
+										if (!empty($webreq[$i]['holiday'][2])) {
+											$class = 'attention icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+										@if(!empty($webreq[$i]['holiday'][2]))
+											@if($webreq[$i]['holiday'][2]['class']==1)<div><span>休</span></div>
+											@elseif($webreq[$i]['holiday'][2]['class']==2)<div><span>前</span></div>
+											@elseif($webreq[$i]['holiday'][2]['class']==3)<div><span>後</span></div>
+											@endif
+										@endif
+									</td>
+									@php
+										$class = '';
+										if (!empty($webreq[$i]['holiday'][3])) {
+											$class = 'attention icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+										@if(!empty($webreq[$i]['holiday'][3]))
+											@if($webreq[$i]['holiday'][3]['class']==1)<div><span>休</span></div>@endif
+										@endif
+									</td>
+									@php
+										$class = '';
+										if (!empty($webreq[$i]['holiday'][4])) {
+											$class = 'attention icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+										@if(!empty($webreq[$i]['holiday'][4]))
+											@if($webreq[$i]['holiday'][4]['class']==1)<div><span>休</span></div>@endif
+										@endif
+									</td>
+									@php
+										$class = '';
+										if (!empty($webreq[$i]['holiday'][9])) {
+											$class = 'attention icon_webreq';
+										}
+									@endphp
+									<td class="{{$class}}">
+										@if(!empty($webreq[$i]['holiday'][9]))
+											@if($webreq[$i]['holiday'][9]['class']==1)<div><span>休</span></div>@endif
+										@endif
+									</td>
+									@php
+										$class = isset($dailyWorkingTimes[$i]) ? 'attention' : '';
+									@endphp
+									<td class="{{$class}}">
+										{{$dailyWorkingTimes[$i]}}
+									</td>
+                					</tr>
+								@endif
+								@endfor
+								<tr>
+									<th></th>
+									<th></th>
+									<th></th>
+									<th></th>
+									<th></th>
+									<th>{{$aggregation['tardyAndOtherHours'] ?? ''}}</th>
+									<th>{{$aggregation['workedHours'] ?? ''}}</th>
+									<th>{{$aggregation['overHoursFromDay'] ?? ''}}</th>
+									<th>{{$aggregation['lateNightOverHours'] ?? ''}}</th>
+									<th>{{$aggregation['paidHolidayHours'] ?? ''}}</th>
+									<th>{{$aggregation['toilHours'] ?? ''}}</th>
+									<th>{{$aggregation['specialHolidayHours'] ?? ''}}</th>
+									<th>{{$aggregation['condolenceHolidayHours'] ?? ''}}</th>
+									<th>{{$aggregation['absenceHours'] ?? ''}}</th>
+									<th>{{$aggregation['workingTimes'] ?? ''}}</th>
+								</tr>
+
+							</tbody>
+
+						</table>
+
+						<div class="kTableBottom">
+							<div class="kTableBottomLeft">
+								<table class="kTable">
+									<thead>
+										<tr>
+											<th>日付</th>
+											<th>種別</th>
+											<th>取得時刻</th>
+											<th>事由</th>
+										</tr>
+									</thead>
+									<tbody>
+                    					@for($i=1; $i<=$date['endOfMonth']; $i++)
+										@foreach($webreq[$i] as $reqType => $req)
+										@if($reqType=='tardy')
+										@foreach($req as $type => $value)
+										<tr>
+											<td>{{$date['year']}}/{{$date['month']}}/{{$i}}</td>
+											<td>{{config('common.tardy_type')[$type]}}</td>
+											<td>{{$value['start_time']}}~{{$value['end_time']}}</td>
+											<td>{{$value['note']}}</td>
+										</tr>
+										@endforeach
+										@elseif($reqType=='holiday')
+										@foreach($req as $type => $value)
+										<tr>
+											<td>{{$date['year']}}/{{$date['month']}}/{{$i}}</td>
+											<td>{{config('common.holiday_type')[$type]['name']}}</td>
+											<td>{{config('common.holiday_class')[$value['class']]}}</td>
+											<td>{{$value['note']}}</td>
+										</tr>
+										@endforeach
+										@endif
+										@endforeach
+                    					@endfor
+									</tbody>
+								</table>
+							</div>
+							<div class="kTableBottomRight">
+								<table class="kTable">
+									<tr>
+										<th>出勤日数</th>
+										<td>{{$aggregation['workedDays'] ?? ''}}日</td>
+										<th>有給休暇</th>
+										<td>{{$aggregation['paidHolidayHours'] ?? ''}}</td>
+										<td>{{$aggregation['paidHolidayDays'] ?? ''}}日</td>
+									</tr>
+									<tr>
+										<th>労働時間</th>
+										<td>{{$aggregation['workedHours'] ?? ''}}</td>
+										<th>振替休暇</th>
+										<td>{{$aggregation['toilHours'] ?? ''}}</td>
+										<td>{{$aggregation['toilDays'] ?? ''}}日</td>
+									</tr>
+									<tr>
+										<th>残業時間</th>
+										<td>{{$aggregation['overHours'] ?? ''}}</td>
+										<th>特別休暇</th>
+										<td>{{$aggregation['specialHolidayHours'] ?? ''}}</td>
+										<td>{{$aggregation['specialHolidayDays'] ?? ''}}日</td>
+									</tr>
+									<tr>
+										<th>深夜残業</th>
+										<td>{{$aggregation['lateNightOverHours'] ?? ''}}</td>
+										<th>欠勤</th>
+										<td>{{$aggregation['absenceHours'] ?? ''}}</td>
+										<td>{{$aggregation['absenceDays'] ?? ''}}日</td>
+									</tr>
+								</table>
+								<form action="" class="approval">
+									<table>
+										<thead>
+											<tr>
+												<th>承認</th>
+												<th>経営企画部</th>
+												<th>経営企画部</th>
+												<th>部長</th>
+												<th>上司</th>
+											</tr>
+										</thead>
+										<tbody>
+											<tr>
+												<td>
+													@if(isset($monthlyReport->approval1_date))
+													{{$monthlyReport->approval1_date}}<br>{{$monthlyReport->approval1User->name}}
+													@elseif($approvalRank == 1)
+													<a href="javascript:void(0);" class="waves-effect waves-light button approval-btn" data-report_id="{{$monthlyReport->id}}" data-approval_rank="1">承認</a>
+													@endif
+												</td>
+												<td>
+													@if(isset($monthlyReport->approval2_date))
+													{{$monthlyReport->approval2_date}}<br>{{$monthlyReport->approval2User->name}}
+													@elseif($approvalRank == 2)
+													<a href="javascript:void(0);" class="waves-effect waves-light button approval-btn" data-report_id="{{$monthlyReport->id}}" data-approval_rank="2">承認</a>
+													@endif
+												</td>
+												<td>
+													@if(isset($monthlyReport->approval3_date))
+													{{$monthlyReport->approval3_date}}<br>{{$monthlyReport->approval3User->name}}
+													@elseif($approvalRank == 3)
+													<a href="javascript:void(0);" class="waves-effect waves-light button approval-btn" data-report_id="{{$monthlyReport->id}}" data-approval_rank="3">承認</a>
+													@endif
+												</td>
+												<td>
+													@if(isset($monthlyReport->approval4_date))
+													{{$monthlyReport->approval4_date}}<br>{{$monthlyReport->approval4User->name}}
+													@elseif($approvalRank == 4)
+													<a href="javascript:void(0);" class="waves-effect waves-light button approval-btn" data-report_id="{{$monthlyReport->id}}" data-approval_rank="4">承認</a>
+													@endif
+												</td>
+												<td>
+													@if(isset($monthlyReport->approval5_date))
+													{{$monthlyReport->approval5_date}}<br>{{$monthlyReport->approval5User->name}}
+													@elseif($approvalRank == 5)
+													<a href="javascript:void(0);" class="waves-effect waves-light button approval-btn" data-report_id="{{$monthlyReport->id}}" data-approval_rank="5">承認</a>
+													@endif
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</form>
+							</div>
+						</div>
+
+
+					</div>
+					<!--prdMod end-->
+
+
+				</div>
+				<!--oneColumn end-->
+
+			</div>
+			<!--mainContents end-->
+
+		</div>
+		<!--wrap end-->
+
+					<!--modal(受注先検索) start-->
+					<div id="modal" class="modal shkModal">
+							<div class="modal-content">
+									<div class="title">出退勤修正</div>
+									<form action="">
+
+										<!--itemWrap start-->
+										<div class="itemWrap">
+
+											<!--item start-->
+											<div class="item itemFlex">
+
+												<div class="title">日付</div>
+
+												<div class="pickerBox">
+													<input type="text" class="datepicker">
+												</div>
+											</div>
+											<!--item end-->
+
+
+											<!--item start-->
+											<div class="item itemFlex">
+												<div class="input-field">
+													<label>出勤時刻</label>
+													<input type="text" class="" name="">
+													<span class="unit">:</span>
+													<input type="text" class="" name="">
+												</div>
+											</div>
+											<!--item end-->
+
+											<!--item start-->
+											<div class="item itemFlex">
+												<div class="input-field">
+													<label>外出時刻</label>
+													<input type="text" class="" name="">
+													<span class="unit">:</span>
+													<input type="text" class="" name="">
+												</div>
+											</div>
+											<!--item end-->
+
+											<!--item start-->
+											<div class="item itemFlex">
+												<div class="input-field">
+													<label>入室時刻</label>
+													<input type="text" class="" name="">
+													<span class="unit">:</span>
+													<input type="text" class="" name="">
+												</div>
+											</div>
+											<!--item end-->
+
+											<!--item start-->
+											<div class="item itemFlex">
+												<div class="input-field">
+													<label>退勤時刻</label>
+													<input type="text" class="" name="">
+													<span class="unit">:</span>
+													<input type="text" class="" name="">
+												</div>
+											</div>
+											<!--item end-->
+
+
+										</div>
+										<!--itemWrap end-->
+
+									<!--btnArea start-->
+									<div class="btnArea">
+										<a href="javascript:void(0);" class="waves-effect waves-light link">登録</a>
+										<a href="javascript:void(0);" class="modal-close waves-effect waves-light button">閉じる</a>
+									</div>
+									<!--btnArea end-->
+
+									</form>
+							</div>
+						</div>
+						<!--modal(受注先検索) end-->
+
+
+		<!--scripts start-->
+    <script src="{{asset('js/bundle.js')}}"></script>
+		<script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
+		<script>
+			$('.approval-btn').on('click', function(){
+				if(!confirm('勤務報告書を承認します。よろしいですか？')) return false;
+				let url="{{url('/api/report/approval')}}";
+		    $.ajax(url, {
+					type:'post',
+					dataType:'json',
+					data: {
+						report_id:  $(this).data('report_id'),
+						approval_rank: $(this).data('approval_rank'),
+					}})
+		    .done(function(data) {
+					if (data.header.status == 'success') {
+						$('.approval-btn').each(function() {
+							if ($(this).data('approval_rank') == data.response.approval.rank) {
+								$(this).parents('td').empty().append(data.response.approval.date+'<br>{{$user->name}}');
+							}
+						});
+					}
+		    })
+			});
+
+			$('#ym-select').on('change', function() {
+				let ym = $(this).val();
+				window.location.href = "{{request()->url().'?ym='}}" + ym;
+			});
+
+		</script>
+		<!--scripts end-->
+
+	</body>
+</html>

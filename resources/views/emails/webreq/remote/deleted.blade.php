@@ -1,0 +1,39 @@
+<html>
+    <head>
+        <title>在宅勤務申請【取消】</title>
+    </head>
+    <body>
+社内申請管理システムからの自動送信メールです。<br>
+以下の内容が【取消】されました。<br>
+<br>
+<table>
+  <tr>
+  <td style="width:100px">申請</td>
+    <td>在宅勤務申請</td>
+  </tr>
+  <tr>
+    <td>管理ＣＤ</td>
+    <td>{{$webreq->code}}</td>
+  </tr>
+  <tr>
+    <td>所属</td>
+    <td>{{$webreq->user->dept->name}}</td>
+  </tr>
+  <tr>
+    <td>申請者名</td>
+    <td>{{$webreq->user->name}}</td>
+  </tr>
+  <tr>
+    <td>勤務日</td>
+    <td>{{$webreq->remote_date}}</td>
+  </tr>
+  <tr>
+    <td>備考</td>
+    <td>{{$webreq->note}}</td>
+  </tr>
+</table>
+<br>
+以上、内容をご確認下さい。<br>
+<br>
+    </body>
+</html>

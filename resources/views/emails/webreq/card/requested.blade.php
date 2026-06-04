@@ -1,0 +1,63 @@
+<html>
+    <head>
+        <title>名刺申請</title>
+    </head>
+    <body>
+社内申請管理システムからの自動送信メールです。<br>
+以下の内容が【登録】されました。<br>
+<br>
+<table>
+  <tr>
+    <td>申請</td>
+    <td>名刺申請</td>
+  </tr>
+  <tr>
+    <td>請求枚数</td>
+    <td>{{$webreq->number_of_cards}} 枚</td>
+  </tr>
+  <tr>
+    <td>管理ＣＤ</td>
+    <td>{{$webreq->code}}</td>
+  </tr>
+  <tr>
+    <td>所属</td>
+    <td>{{$webreq->user->dept->name}}</td>
+  </tr>
+  <tr>
+    <td>申請者名</td>
+    <td>{{$webreq->user->name}}</td>
+  </tr>
+  <tr>
+    <td>申請日</td>
+    <td>{{$webreq->request_date}}</td>
+  </tr>
+  <tr>
+    <td>受取日</td>
+    <td>{{$webreq->receipt_date}}</td>
+  </tr>
+  <tr>
+    <td>会社名</td>
+    <td>@isset($webreq->groupCompany->name){{$webreq->groupCompany->name}}@endisset</td>
+  </tr>
+  <tr>
+    <td>メールアドレス</td>
+    <td>{{$webreq->email}}</td>
+  </tr>
+  <tr>
+    <td>役職</td>
+    <td>{{$webreq->position}}</td>
+  </tr>
+  <tr>
+    <td>職種</td>
+    <td>{{$webreq->occupation}}</td>
+  </tr>
+  <tr>
+    <td>備考</td>
+    <td>{{$webreq->note}}</td>
+  </tr>
+</table>
+<br>
+以上、内容をご確認下さい。<br>
+<br>
+    </body>
+</html>
